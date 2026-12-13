@@ -22,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -508,19 +509,33 @@ private fun HomeFab(
                 }
             }
         }
-        FloatingActionButton(
-            onClick = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); onFabClick() },
-            shape = osIconButtonShape(),
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            elevation = FloatingActionButtonDefaults.elevation(6.dp),
-            modifier = Modifier.size(80.dp).graphicsLayer { scaleX = fabScale; scaleY = fabScale }
+        // Cast the hardware drop shadow from a convex CircleShape rather than the concave cookie Path
+        // so Skia takes its fast analytical oval shadow path instead of CPU-bound computeConcaveShadow.
+        Box(
+            modifier = Modifier
+                .size(80.dp)
+                .graphicsLayer { scaleX = fabScale; scaleY = fabScale }
+                .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
         ) {
-            Icon(
-                Icons.Rounded.Add,
-                contentDescription = stringResource(if (showFabMenu) R.string.fab_close_actions else R.string.fab_add_actions),
-                modifier = Modifier.size(32.dp).graphicsLayer { rotationZ = fabRotation }
-            )
+            FloatingActionButton(
+                onClick = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); onFabClick() },
+                shape = osIconButtonShape(),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp
+                ),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = stringResource(if (showFabMenu) R.string.fab_close_actions else R.string.fab_add_actions),
+                    modifier = Modifier.size(32.dp).graphicsLayer { rotationZ = fabRotation }
+                )
+            }
         }
     }
 }

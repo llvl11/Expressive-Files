@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import com.baiel.expressivefiles.R
 import com.baiel.expressivefiles.model.*
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.*
 
 // File Type Colors
@@ -142,12 +143,13 @@ val ExpressiveLeafShape: Shape = RoundedCornerShape(topStart = 6.dp, topEnd = 24
 private val COOKIE_UNIT_X: FloatArray
 private val COOKIE_UNIT_Y: FloatArray
 
-private const val COOKIE_SEGMENTS = 160
+private const val COOKIE_SEGMENTS = 80
+private const val COOKIE_OUTLINE_CACHE_LIMIT = 16
 
 private val cookieTableInit = run {
-    val xs = FloatArray(COOKIE_SEGMENTS + 1)
-    val ys = FloatArray(COOKIE_SEGMENTS + 1)
-    for (i in 0..COOKIE_SEGMENTS) {
+    val xs = FloatArray(COOKIE_SEGMENTS)
+    val ys = FloatArray(COOKIE_SEGMENTS)
+    for (i in 0 until COOKIE_SEGMENTS) {
         val angle = i * (2.0 * Math.PI / COOKIE_SEGMENTS) - Math.PI / 2.0
         val radius = 0.94 + 0.06 * cos(10.0 * angle)
         xs[i] = ((1.0 + radius * cos(angle)) * 0.5).toFloat()
@@ -158,19 +160,22 @@ private val cookieTableInit = run {
 }
 
 val ExpressiveCookieShape: Shape = object : Shape {
-    @Volatile private var cachedSize: Size = Size.Unspecified
-    @Volatile private var cachedOutline: Outline? = null
+    private val cache = ConcurrentHashMap<Long, Outline>()
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        if (size == cachedSize) cachedOutline?.let { return it }
+        val key = (size.width.toRawBits().toLong() shl 32) or (size.height.toRawBits().toLong() and 0xFFFF_FFFFL)
+        cache[key]?.let { return it }
         val w = size.width
         val h = size.height
         val path = Path().apply {
             moveTo(w * COOKIE_UNIT_X[0], h * COOKIE_UNIT_Y[0])
-            for (i in 1..COOKIE_SEGMENTS) lineTo(w * COOKIE_UNIT_X[i], h * COOKIE_UNIT_Y[i])
+            for (i in 1 until COOKIE_SEGMENTS) lineTo(w * COOKIE_UNIT_X[i], h * COOKIE_UNIT_Y[i])
             close()
         }
-        return Outline.Generic(path).also { cachedSize = size; cachedOutline = it }
+        return Outline.Generic(path).also {
+            if (cache.size >= COOKIE_OUTLINE_CACHE_LIMIT) cache.clear()
+            cache[key] = it
+        }
     }
 }
 

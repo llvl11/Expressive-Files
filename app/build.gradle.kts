@@ -14,8 +14,8 @@ android {
     applicationId = "com.baiel.expressivefiles"
     minSdk = 35
     targetSdk = 37
-    versionCode = 17
-    versionName = "1.16"
+    versionCode = 18
+    versionName = "1.17"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
