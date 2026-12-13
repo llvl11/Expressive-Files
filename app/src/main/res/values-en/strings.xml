@@ -240,4 +240,5 @@
     <!-- == APK install preflight == -->
     <string name="apk_unknown_sources_toast">Please allow installing apps from this source, then tap the APK again</string>
     <string name="apk_no_handler_toast">No app can open this file</string>
+    <string name="breadcrumb_back">Navigate back</string>
 </resources>

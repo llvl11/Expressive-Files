@@ -37,7 +37,7 @@ A fast, expressive Material 3 file manager for Android with a built-in archive e
 ### Archive engine (no external tools needed)
 | Format | Create | Extract | Browse contents |
 |--------|:------:|:-------:|:---------------:|
-| ZIP    | ✅ | ✅ | ✅ |
+| ZIP (incl. multi-part `.z01`/`.zip.001`) | ✅ | ✅ | ✅ |
 | 7Z     | ✅ | ✅ | ✅ |
 | TAR    | ✅ | ✅ | ✅ |
 | TAR.GZ | ✅ | ✅ | ✅ |
@@ -94,8 +94,7 @@ Prebuilt APKs are published on the [Releases page](https://github.com/llvl11/Exp
    git clone https://github.com/llvl11/Expressive-Files.git
    ```
 2. Open the project in Android Studio and let Gradle sync.
-3. Optional secrets live in a `.env` file at the repo root (see `.env.example`). None are required to build and run the app.
-4. Run it on a device or emulator running **Android 15 (API 35) or newer**.
+3. Run it on a device or emulator running **Android 15 (API 35) or newer**.
 
 Or from the command line:
 
@@ -114,7 +113,7 @@ The app requests **MANAGE_EXTERNAL_STORAGE** ("All files access"), which must be
 
 ## Testing
 
-The test suite runs on the JVM via Robolectric — 15 classes, 82 tests — and covers:
+The test suite runs on the JVM via Robolectric — 19 test classes, 108 tests — and covers:
 - Compose UI chrome (sort strips, directory chrome and empty states, storage hero, drifting-overlay geometry, action sheets) via `createComposeRule`
 - File-operation regressions (traversal safety, same-directory moves, atomic batch behavior, copy preservation, nested-selection pruning)
 - Archive-engine safety with real compressed archives (extraction never truncates or overwrites existing files, unique extract targets, typed-extension stripping, format labels)

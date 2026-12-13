@@ -10,6 +10,7 @@ import com.baiel.expressivefiles.data.SettingsRepository
 import com.baiel.expressivefiles.model.AppColorPalette
 import com.baiel.expressivefiles.model.ArchiveType
 import com.baiel.expressivefiles.model.ClipboardAction
+import com.baiel.expressivefiles.model.FileType
 import com.baiel.expressivefiles.viewmodel.FileViewModel
 import com.baiel.expressivefiles.viewmodel.localizedArchiveError
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +76,17 @@ class BugfixRegressionTest {
 
         assertEquals("application/zip", repo.getMimeType(File(dir, "game.z01")))
         assertEquals("application/zip", repo.getMimeType(File(dir, "backup.zip.001")))
+    }
+
+    @Test fun repositorySearchAndCategoryQueriesCapResults() = runBlocking {
+        val repo = FileManagerRepository(ApplicationProvider.getApplicationContext())
+        val searchDir = temporaryFolder.newFolder("search_cap")
+        for (i in 1..1500) File(searchDir, "test_file_$i.txt").createNewFile()
+        assertEquals(1000, repo.searchFiles(startDir = searchDir, query = "test", recursive = false, maxResults = 1000).size)
+
+        val catDir = temporaryFolder.newFolder("category_cap")
+        for (i in 1..1500) File(catDir, "img_$i.jpg").createNewFile()
+        assertEquals(500, repo.getFilesByCategory(category = FileType.IMAGE, baseDir = catDir, maxResults = 500).size)
     }
 }
 

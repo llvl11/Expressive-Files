@@ -258,4 +258,5 @@
     <!-- == APK install preflight == -->
     <string name="apk_unknown_sources_toast">Разрешите установку из этого источника, затем нажмите APK ещё раз</string>
     <string name="apk_no_handler_toast">Нет приложения для этого файла</string>
+    <string name="breadcrumb_back">Назад</string>
 </resources>
