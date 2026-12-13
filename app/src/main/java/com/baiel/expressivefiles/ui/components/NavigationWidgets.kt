@@ -25,6 +25,8 @@ import com.baiel.expressivefiles.model.StorageStats
 import com.baiel.expressivefiles.ui.theme.*
 import java.io.File
 
+private val HeroCardShape = RoundedCornerShape(30.dp)
+
 @Composable
 fun BreadcrumbBar(
     currentDirectory: File,
@@ -129,8 +131,8 @@ fun StorageHeroCard(
     val animatedRatio by animateFloatAsState(usedRatio, tween(800), label = "storage_ratio")
 
     Surface(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)),
-        shape = RoundedCornerShape(30.dp),
+        modifier = modifier.fillMaxWidth().clip(HeroCardShape),
+        shape = HeroCardShape,
         color = MaterialTheme.colorScheme.primaryContainer,
         shadowElevation = 2.dp
     ) {

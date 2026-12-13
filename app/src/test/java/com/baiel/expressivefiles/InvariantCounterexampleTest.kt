@@ -3,7 +3,6 @@ package com.baiel.expressivefiles
 import android.app.Application
 import android.graphics.Bitmap
 import android.os.Environment
-import androidx.compose.animation.core.Animatable
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import coil.size.Size
@@ -183,7 +182,7 @@ class InvariantCounterexampleTest {
             val zeroSpeed = ElasticScrollState(
                 maxOffsetPx = 50f, fullDriftSpeedPxPerMs = 0f,
                 settleDelay = 60.seconds, settleStiffness = 300f,
-                offset = Animatable(0f), scope = scope
+                scope = scope
             )
             zeroSpeed.onScroll(25f)
             zeroSpeed.onScroll(Float.NaN)
@@ -194,7 +193,7 @@ class InvariantCounterexampleTest {
             val normal = ElasticScrollState(
                 maxOffsetPx = 50f, fullDriftSpeedPxPerMs = 2f,
                 settleDelay = 60.seconds, settleStiffness = 300f,
-                offset = Animatable(0f), scope = scope
+                scope = scope
             )
             normal.onScroll(40f)
             normal.onScroll(Float.NaN)

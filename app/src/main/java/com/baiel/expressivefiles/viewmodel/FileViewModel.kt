@@ -208,14 +208,25 @@ class FileViewModel(application: Application) : AndroidViewModel(application) {
         val pending = items.filter { !it.isDirectory && it.fileType == FileType.VIDEO && it.duration == null }
         if (pending.isEmpty()) return
         val job = viewModelScope.launch {
+            val batch = HashMap<String, Long>(8)
+            fun flush() {
+                if (batch.isEmpty()) return
+                val cur = target.value
+                var changed = false
+                val updated = cur.map { item ->
+                    val dur = if (item.duration == null) batch[item.path] else null
+                    if (dur != null) { changed = true; item.copy(duration = dur) } else item
+                }
+                if (changed) target.value = updated
+                batch.clear()
+            }
             for (v in pending) {
                 ensureActive()
                 val dur = repository.resolveVideoDuration(v.file, v.lastModified ?: 0L) ?: continue
-                val cur = target.value
-                if (cur.any { it.path == v.path && it.duration == null }) {
-                    target.value = cur.map { if (it.path == v.path && it.duration == null) it.copy(duration = dur) else it }
-                }
+                batch[v.path] = dur
+                if (batch.size >= 8) flush()
             }
+            flush()
         }
         if (isCat) categoryVideoMetaJob = job else videoMetaJob = job
     }
@@ -267,7 +278,7 @@ class FileViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val isAllSelected: StateFlow<Boolean> = combine(_files, _selectedPaths) { files, selected ->
-        files.isNotEmpty() && selected.containsAll(files.mapTo(mutableSetOf()) { it.path })
+        files.isNotEmpty() && selected.size >= files.size && files.all { it.path in selected }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun clearSelection() { _selectedPaths.value = emptySet() }

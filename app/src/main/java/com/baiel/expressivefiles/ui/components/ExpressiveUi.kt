@@ -27,6 +27,7 @@ import com.baiel.expressivefiles.R
 import com.baiel.expressivefiles.model.*
 import com.baiel.expressivefiles.ui.theme.*
 import dev.chrisbanes.haze.*
+import dev.chrisbanes.haze.blur.*
 import kotlinx.coroutines.*
 import kotlin.math.*
 import kotlin.time.Duration
@@ -273,6 +274,12 @@ fun <T> SegmentedPillRow(
     }
 }
 
+private val SORT_METRICS = listOf(
+    Triple(SortMode.NAME, R.string.sort_metric_name, PillShape),
+    Triple(SortMode.SIZE, R.string.sort_metric_size, ExpressiveRoundedShape),
+    Triple(SortMode.DATE, R.string.sort_metric_date, ExpressiveAsymmetricShape)
+)
+
 @Composable
 fun CategorySortBar(
     mode: SortMode,
@@ -289,11 +296,7 @@ fun CategorySortBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf(
-                Triple(SortMode.NAME, R.string.sort_metric_name, PillShape),
-                Triple(SortMode.SIZE, R.string.sort_metric_size, ExpressiveRoundedShape),
-                Triple(SortMode.DATE, R.string.sort_metric_date, ExpressiveAsymmetricShape)
-            ).forEach { (metric, labelRes, shape) ->
+            SORT_METRICS.forEach { (metric, labelRes, shape) ->
                 val active = mode == metric
                 SortMetricButton(
                     text = stringResource(labelRes),
@@ -365,6 +368,7 @@ fun SquigglyProgressIndicator(
             label = "wave_phase"
         )
     } else null
+    val wavePath = remember { Path() }
     Canvas(
         modifier.fillMaxWidth().height(20.dp).then(
             if (normalized == null) Modifier.progressSemantics() else Modifier.progressSemantics(normalized)
@@ -378,16 +382,18 @@ fun SquigglyProgressIndicator(
         val wavelength = 28.dp.toPx()
         fun x(d: Float) = if (layoutDirection == LayoutDirection.Rtl) size.width - inset - d else inset + d
         if (showTrack) drawLine(trackColor, Offset(x(0f), middle), Offset(x(width), middle), stroke, StrokeCap.Round)
-        val activeWidth = width * animatedProgress.coerceIn(0f, 1f)
+        val activeWidth = width * animatedProgress.coerceAtLeast(0f).coerceAtMost(1f)
         if (activeWidth > 0f) {
             val points = (activeWidth / 2.dp.toPx()).toInt().coerceAtLeast(2)
-            val path = Path()
+            wavePath.reset()
+            val phaseVal = phase?.value ?: 0f
+            val freq = (2 * PI).toFloat() / wavelength
             for (i in 0..points) {
                 val dist = activeWidth * i / points
-                val y = middle + sin(dist / wavelength * (2 * PI).toFloat() - (phase?.value ?: 0f)) * amplitude
-                if (i == 0) path.moveTo(x(dist), y) else path.lineTo(x(dist), y)
+                val y = middle + sin(dist * freq - phaseVal) * amplitude
+                if (i == 0) wavePath.moveTo(x(dist), y) else wavePath.lineTo(x(dist), y)
             }
-            drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawPath(wavePath, color, style = Stroke(stroke, cap = StrokeCap.Round))
         }
     }
 }
@@ -400,21 +406,29 @@ fun frostedGlassTint(darkAlpha: Float = 0.55f, lightAlpha: Float = 0.5f): Color 
         MaterialTheme.colorScheme.surface.copy(alpha = lightAlpha)
     }
 
-@OptIn(ExperimentalHazeApi::class)
+@Composable
 fun Modifier.frostedGlass(
     hazeState: HazeState,
     tint: Color,
     blur: Dp = 16.dp,
     shape: Shape? = PillShape,
-    downscale: Float? = null
-): Modifier = (if (shape != null) clip(shape) else this).hazeEffect(hazeState) {
-    blurRadius = blur
-    tints = listOf(HazeTint(tint))
-    noiseFactor = 0f
-    if (downscale != null) inputScale = HazeInputScale.Fixed(downscale)
+    performanceMode: HazePerformanceMode = HazePerformanceMode.Balanced
+): Modifier {
+    val input = remember(hazeState) { HazeInput.Sources(hazeState) }
+    val style = remember(blur, tint) {
+        HazeBlurStyle {
+            blurRadius(blur)
+            colorEffects(listOf(HazeColorEffect.tint(tint)))
+            noiseFactor(0f)
+        }
+    }
+    return (if (shape != null) clip(shape) else this).hazeBlur(
+        input = input,
+        style = style,
+        performanceMode = performanceMode
+    )
 }
 
-@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun HazeFadeBand(
     hazeState: HazeState,
@@ -424,21 +438,27 @@ fun HazeFadeBand(
     blur: Dp = 26.dp
 ) {
     val heightPx = with(LocalDensity.current) { height.toPx() }.coerceAtLeast(1f)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(height)
-            .testTag(if (top) "fade_band_top" else "fade_band_bottom")
-            .hazeEffect(hazeState) {
-                blurRadius = blur
-                inputScale = HazeInputScale.Fixed(0.66f)
-                progressive = HazeProgressive.verticalGradient(
+    val input = remember(hazeState) { HazeInput.Sources(hazeState) }
+    val style = remember(blur, top, heightPx) {
+        HazeBlurStyle {
+            blurRadius(blur)
+            noiseFactor(0f)
+            progressive(
+                HazeProgressive.verticalGradient(
                     startIntensity = if (top) 1f else 0f,
                     endIntensity = if (top) 0f else 1f,
                     startY = 0f,
                     endY = heightPx
                 )
-            }
+            )
+        }
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .testTag(if (top) "fade_band_top" else "fade_band_bottom")
+            .hazeBlur(input = input, style = style, performanceMode = HazePerformanceMode.Balanced)
     )
 }
 
@@ -448,10 +468,10 @@ class ElasticScrollState internal constructor(
     private val fullDriftSpeedPxPerMs: Float,
     private val settleDelay: Duration,
     private val settleStiffness: Float,
-    private val offset: Animatable<Float, AnimationVector1D>,
     private val scope: CoroutineScope
 ) {
-    val offsetPx: Float get() = offset.value
+    private var _offsetPx by mutableFloatStateOf(0f)
+    val offsetPx: Float get() = _offsetPx
     private var settleJob: Job? = null
     private var lastScrollTsMs = 0L
     private var smoothedSpeed = 0f
@@ -464,13 +484,11 @@ class ElasticScrollState internal constructor(
         lastScrollTsMs = nowMs
         smoothedSpeed += (abs(deltaY) / dtMs - smoothedSpeed) * 0.3f
         val speedFactor = (smoothedSpeed / fullDriftSpeedPxPerMs).coerceIn(0.02f, 1f)
-        scope.launch {
-            offset.snapTo((offset.value + deltaY * 0.05f * speedFactor).coerceIn(-maxOffsetPx, maxOffsetPx))
-        }
+        _offsetPx = (_offsetPx + deltaY * 0.05f * speedFactor).coerceIn(-maxOffsetPx, maxOffsetPx)
         settleJob = scope.launch {
             delay(settleDelay)
             smoothedSpeed = 0f
-            offset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = settleStiffness))
+            animate(_offsetPx, 0f, animationSpec = spring(dampingRatio = 0.8f, stiffness = settleStiffness)) { v, _ -> _offsetPx = v }
         }
     }
 
@@ -478,7 +496,10 @@ class ElasticScrollState internal constructor(
         settleJob?.cancel()
         smoothedSpeed = 0f
         lastScrollTsMs = 0L
-        settleJob = scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = settleStiffness)) }
+        if (_offsetPx == 0f) return
+        settleJob = scope.launch {
+            animate(_offsetPx, 0f, animationSpec = spring(dampingRatio = 0.8f, stiffness = settleStiffness)) { v, _ -> _offsetPx = v }
+        }
     }
 }
 
@@ -492,10 +513,9 @@ fun rememberElasticScrollState(
     val density = LocalDensity.current
     val maxPx = with(density) { maxOffset.toPx() }
     val fullSpeedPx = with(density) { fullDriftSpeed.toPx() } / 1000f
-    val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     return remember(maxPx, fullSpeedPx, settleDelay, settleStiffness) {
-        ElasticScrollState(maxPx, fullSpeedPx, settleDelay, settleStiffness, offset, scope)
+        ElasticScrollState(maxPx, fullSpeedPx, settleDelay, settleStiffness, scope)
     }
 }
 

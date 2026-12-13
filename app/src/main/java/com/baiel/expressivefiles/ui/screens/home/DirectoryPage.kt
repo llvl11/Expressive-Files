@@ -197,8 +197,8 @@ fun DirectoryPage(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                categoryFilters().forEach { (type, label) ->
-                                    ChunkyChip(label, selectedCategory == type, { onCategoryClick(type) }, icon = type?.let(::fileTypeIcon))
+                                CATEGORY_FILTERS.forEach { (type, labelRes) ->
+                                    ChunkyChip(stringResource(labelRes), selectedCategory == type, { onCategoryClick(type) }, icon = type?.let(::fileTypeIcon))
                                 }
                             }
                         }
@@ -392,16 +392,15 @@ private fun <K, V> boundedLruMap(): MutableMap<K, V> = object : LinkedHashMap<K,
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>): Boolean = size > 32
 }
 
-@Composable
-private fun categoryFilters(): List<Pair<FileType?, String>> = listOf(
-    null to stringResource(R.string.filter_all),
-    FileType.IMAGE to stringResource(R.string.filter_images),
-    FileType.VIDEO to stringResource(R.string.filter_videos),
-    FileType.AUDIO to stringResource(R.string.filter_audio),
-    FileType.DOCUMENT to stringResource(R.string.filter_docs),
-    FileType.ARCHIVE to stringResource(R.string.filter_archives),
-    FileType.CODE to stringResource(R.string.filter_code),
-    FileType.APK to stringResource(R.string.filter_apk)
+private val CATEGORY_FILTERS = listOf(
+    null to R.string.filter_all,
+    FileType.IMAGE to R.string.filter_images,
+    FileType.VIDEO to R.string.filter_videos,
+    FileType.AUDIO to R.string.filter_audio,
+    FileType.DOCUMENT to R.string.filter_docs,
+    FileType.ARCHIVE to R.string.filter_archives,
+    FileType.CODE to R.string.filter_code,
+    FileType.APK to R.string.filter_apk
 )
 
 @Composable
@@ -412,6 +411,7 @@ private fun FolderScrollPersistence(
     currentPosition: () -> Pair<Int, Int>,
     scrollToPosition: suspend (Int, Int) -> Unit
 ) {
+    val latestPos by rememberUpdatedState(currentPosition)
     var restored by remember(scrollKey) { mutableStateOf(false) }
     LaunchedEffect(scrollKey, itemCount) {
         if (!restored && itemCount > 0) {
@@ -419,8 +419,8 @@ private fun FolderScrollPersistence(
             scrollPositions.remove(scrollKey)?.let { (idx, off) -> runCatching { scrollToPosition(idx.coerceAtMost(itemCount - 1), off) } }
         }
     }
-    LaunchedEffect(scrollKey) {
-        snapshotFlow(currentPosition).dropWhile { !restored }.collect { scrollPositions[scrollKey] = it }
+    DisposableEffect(scrollKey) {
+        onDispose { if (restored) scrollPositions[scrollKey] = latestPos() }
     }
 }
 

@@ -49,6 +49,8 @@ import kotlin.math.roundToInt
 
 private enum class TopBarMode { STANDARD, SEARCH, SELECTION }
 
+private val FabMenuShape = RoundedCornerShape(26.dp)
+
 private class HomeCallbacks(private val viewModel: FileViewModel) {
     val onFileClick: (FileItem) -> Unit = { item ->
         if (viewModel.selectedPaths.value.isNotEmpty()) viewModel.toggleSelection(item) else viewModel.openFile(item)
@@ -149,10 +151,10 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(showFabMenu) {
+                .pointerInput(Unit) {
                     awaitEachGesture { awaitFirstDown(requireUnconsumed = false); if (showFabMenu) showFabMenu = false }
                 }
-                .nestedScroll(remember(showFabMenu) {
+                .nestedScroll(remember {
                     object : NestedScrollConnection {
                         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                             if (showFabMenu) showFabMenu = false
@@ -162,11 +164,16 @@ fun HomeScreen(
                 })
                 .elasticScrollObserver(fabElastic)
                 .graphicsLayer {
-                    val p = if (isBackInProgress) backProgress else 0f
-                    translationX = p * backShiftPx
-                    alpha = 1f - (p * 0.08f)
-                    shape = RoundedCornerShape((p * 14f).dp)
-                    clip = isBackInProgress
+                    if (isBackInProgress) {
+                        translationX = backProgress * backShiftPx
+                        alpha = 1f - (backProgress * 0.08f)
+                        shape = RoundedCornerShape((backProgress * 14f).dp)
+                        clip = true
+                    } else {
+                        translationX = 0f
+                        alpha = 1f
+                        clip = false
+                    }
                 }
         ) {
             Box(Modifier.fillMaxSize()) {
@@ -494,8 +501,7 @@ private fun HomeFab(
             enter = fadeIn(tween(160)) + slideInVertically(spring(0.6f, 380f)) { it / 3 },
             exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 6 }
         ) {
-            val shape = RoundedCornerShape(26.dp)
-            Surface(shape = shape, color = Color.Transparent, modifier = Modifier.frostedGlass(hazeState, frostedGlassTint(), blur = 12.dp, shape = shape, downscale = 0.66f)) {
+            Surface(shape = FabMenuShape, color = Color.Transparent, modifier = Modifier.frostedGlass(hazeState, frostedGlassTint(), blur = 12.dp, shape = FabMenuShape)) {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChunkyButton(stringResource(R.string.fab_new_folder), onNewFolder, Modifier.width(buttonWidth), Icons.Rounded.CreateNewFolder, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, height = 56.dp)
                     ChunkyButton(stringResource(R.string.fab_new_file), onNewFile, Modifier.width(buttonWidth), Icons.AutoMirrored.Rounded.NoteAdd, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, height = 56.dp)

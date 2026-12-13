@@ -43,10 +43,21 @@ import com.baiel.expressivefiles.ui.theme.ExpressiveFilesTheme
 import com.baiel.expressivefiles.util.createSharedImageLoader
 import com.baiel.expressivefiles.viewmodel.FileViewModel
 import com.baiel.expressivefiles.viewmodel.localizedProgressOperation
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.util.Locale
 
 class FilesApplication : Application(), ImageLoaderFactory {
-    override fun newImageLoader(): ImageLoader = createSharedImageLoader(this)
+    @Volatile private var cachedLoader: ImageLoader? = null
+
+    override fun newImageLoader(): ImageLoader = createSharedImageLoader(this).also { cachedLoader = it }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            cachedLoader?.memoryCache?.clear()
+        }
+    }
 }
 
 class ArchiveActionReceiver : BroadcastReceiver() {
@@ -82,8 +93,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleShowArchiveIntent(intent)
         setContent {
-            val settings by fileViewModel.settings.collectAsStateWithLifecycle()
-            ExpressiveFilesTheme(settings.themeMode, settings.colorPalette, settings.pitchBlack) { AppNavigation(fileViewModel) }
+            val initialTheme = remember {
+                val s = fileViewModel.settings.value
+                Triple(s.themeMode, s.colorPalette, s.pitchBlack)
+            }
+            val themeState by remember(fileViewModel) {
+                fileViewModel.settings
+                    .map { Triple(it.themeMode, it.colorPalette, it.pitchBlack) }
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = initialTheme)
+            ExpressiveFilesTheme(themeState.first, themeState.second, themeState.third) { AppNavigation(fileViewModel) }
         }
     }
 

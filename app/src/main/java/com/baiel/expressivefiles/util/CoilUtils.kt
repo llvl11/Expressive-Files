@@ -21,6 +21,7 @@ import coil.size.Dimension
 import coil.size.Size
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import java.io.File
 import java.security.MessageDigest
 
@@ -49,8 +50,8 @@ class ApkIconFetcher(
             sourceDir = data.path
             publicSourceDir = data.path
         } ?: return null
-        val source = appInfo.loadIcon(pm)?.toBitmap() ?: return null
-        val scaled = scaleDown(source, reqW, reqH)
+        val drawable = appInfo.loadIcon(pm) ?: return null
+        val scaled = rasterizeScaled(drawable, reqW, reqH)
 
         runCatching {
             withContext(Dispatchers.IO) {
@@ -66,6 +67,24 @@ class ApkIconFetcher(
         }
 
         return DrawableResult(drawable = scaled.toDrawable(context.resources), isSampled = true, dataSource = DataSource.DISK)
+    }
+
+    private fun rasterizeScaled(drawable: Drawable, reqW: Int, reqH: Int): Bitmap {
+        val iw = drawable.intrinsicWidth
+        val ih = drawable.intrinsicHeight
+        if (iw > 0 && ih > 0) {
+            val scale = when {
+                reqW > 0 && reqH > 0 -> minOf(reqW.toFloat() / iw, reqH.toFloat() / ih)
+                reqW > 0 -> reqW.toFloat() / iw
+                reqH > 0 -> reqH.toFloat() / ih
+                else -> 1f
+            }
+            val factor = if (scale.isFinite() && scale < 1f) scale else 1f
+            val dstW = (iw * factor).toInt().coerceAtLeast(1)
+            val dstH = (ih * factor).toInt().coerceAtLeast(1)
+            return drawable.toBitmap(width = dstW, height = dstH)
+        }
+        return scaleDown(drawable.toBitmap(), reqW, reqH)
     }
 
     internal fun scaleDown(source: Bitmap, reqW: Int, reqH: Int): Bitmap {
@@ -102,7 +121,11 @@ fun createSharedImageLoader(context: Context): ImageLoader = ImageLoader.Builder
         add(VideoFrameDecoder.Factory())
         add(ApkIconFetcher.Factory(context))
     }
-    .memoryCache { MemoryCache.Builder(context).maxSizePercent(0.08).build() }
-    .diskCache { DiskCache.Builder().directory(context.cacheDir.resolve("image_cache")).maxSizePercent(0.05).build() }
+    .memoryCache { MemoryCache.Builder(context).maxSizePercent(0.06).build() }
+    .diskCache { DiskCache.Builder().directory(context.cacheDir.resolve("image_cache")).maxSizeBytes(32L * 1024 * 1024).build() }
+    .allowRgb565(true)
     .allowHardware(true)
+    .respectCacheHeaders(false)
+    .networkObserverEnabled(false)
+    .callFactory(Call.Factory { throw UnsupportedOperationException("Local-only ImageLoader") })
     .build()

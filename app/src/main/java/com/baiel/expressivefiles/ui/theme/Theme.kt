@@ -139,20 +139,43 @@ val ExpressiveRoundedShape: Shape = RoundedCornerShape(16.dp)
 val ExpressiveAsymmetricShape: Shape = RoundedCornerShape(topStart = 24.dp, topEnd = 10.dp, bottomEnd = 24.dp, bottomStart = 10.dp)
 val ExpressiveLeafShape: Shape = RoundedCornerShape(topStart = 6.dp, topEnd = 24.dp, bottomEnd = 6.dp, bottomStart = 24.dp)
 
+private val COOKIE_UNIT_X: FloatArray
+private val COOKIE_UNIT_Y: FloatArray
+
+private const val COOKIE_SEGMENTS = 160
+
+private val cookieTableInit = run {
+    val xs = FloatArray(COOKIE_SEGMENTS + 1)
+    val ys = FloatArray(COOKIE_SEGMENTS + 1)
+    for (i in 0..COOKIE_SEGMENTS) {
+        val angle = i * (2.0 * Math.PI / COOKIE_SEGMENTS) - Math.PI / 2.0
+        val radius = 0.94 + 0.06 * cos(10.0 * angle)
+        xs[i] = ((1.0 + radius * cos(angle)) * 0.5).toFloat()
+        ys[i] = ((1.0 + radius * sin(angle)) * 0.5).toFloat()
+    }
+    COOKIE_UNIT_X = xs
+    COOKIE_UNIT_Y = ys
+}
+
 val ExpressiveCookieShape: Shape = object : Shape {
+    @Volatile private var cachedSize: Size = Size.Unspecified
+    @Volatile private var cachedOutline: Outline? = null
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = Path()
-        for (i in 0..240) {
-            val angle = i * Math.PI * 2.0 / 240 - Math.PI / 2
-            val radius = 0.94 + 0.06 * cos(10 * angle)
-            val x = (size.width / 2 * (1 + radius * cos(angle))).toFloat()
-            val y = (size.height / 2 * (1 + radius * sin(angle))).toFloat()
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        if (size == cachedSize) cachedOutline?.let { return it }
+        val w = size.width
+        val h = size.height
+        val path = Path().apply {
+            moveTo(w * COOKIE_UNIT_X[0], h * COOKIE_UNIT_Y[0])
+            for (i in 1..COOKIE_SEGMENTS) lineTo(w * COOKIE_UNIT_X[i], h * COOKIE_UNIT_Y[i])
+            close()
         }
-        path.close()
-        return Outline.Generic(path)
+        return Outline.Generic(path).also { cachedSize = size; cachedOutline = it }
     }
 }
+
+private val PixelCardShape: Shape = RoundedCornerShape(24.dp)
+private val PixelExpressiveCardShape: Shape = RoundedCornerShape(26.dp)
 
 val CookieShapes: Shapes @Composable get() = PixelCookieShapes
 val ChunkyTileShape: Shape @Composable get() = PixelTileShape
@@ -160,7 +183,7 @@ val ChunkyIconShape: Shape @Composable get() = ExpressiveCookieShape
 val ChunkySheetShape: Shape @Composable get() = PixelSheetShape
 
 @Composable fun osIconButtonShape(pixelShape: Shape = ExpressiveCookieShape): Shape = pixelShape
-@Composable fun osCardShape(expressive: Boolean = false): Shape = RoundedCornerShape(if (expressive) 26.dp else 24.dp)
+@Composable fun osCardShape(expressive: Boolean = false): Shape = if (expressive) PixelExpressiveCardShape else PixelCardShape
 
 // Typography (bundled Google Sans Flex variable font: Latin + Cyrillic)
 @OptIn(ExperimentalTextApi::class)

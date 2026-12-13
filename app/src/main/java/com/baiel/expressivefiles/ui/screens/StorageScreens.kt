@@ -198,7 +198,7 @@ fun StorageCategoryFilesScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                items(files, key = { it.path }) { item ->
+                                items(files, key = { it.path }, contentType = { it.fileType }) { item ->
                                     FileListCard(
                                         item = item,
                                         isSelected = item.path in selectedPaths,

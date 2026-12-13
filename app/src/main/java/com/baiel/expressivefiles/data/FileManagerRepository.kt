@@ -45,7 +45,7 @@ class FileManagerRepository(private val context: Context) {
         const val COPY_BUFFER = 64 * 1024
         val SKIP_DIRS = setOf("data", "obb", "sandbox")
         val ANALYSIS_SKIP_PREFIXES = setOf("Android", ".")
-        val DURATION_CACHE = LruCache<String, Long>(600)
+        val DURATION_CACHE = LruCache<String, Long>(300)
         val MIME_MAP: Map<String, String> = buildMap {
             fun add(mime: String, vararg exts: String) = exts.forEach { put(it, mime) }
             add("image/jpeg", "jpg", "jpeg"); add("image/png", "png"); add("image/webp", "webp"); add("image/gif", "gif")
@@ -72,7 +72,7 @@ class FileManagerRepository(private val context: Context) {
 
     internal class Entry(@JvmField val file: File, @JvmField val isDir: Boolean, @JvmField val size: Long, @JvmField val mtime: Long)
 
-    private val directoryCache = LruCache<String, List<FileItem>>(32)
+    private val directoryCache = LruCache<String, List<FileItem>>(16)
     @OptIn(ExperimentalCoroutinesApi::class)
     private val backgroundScanDispatcher = Dispatchers.IO.limitedParallelism(1)
 

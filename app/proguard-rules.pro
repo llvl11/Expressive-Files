@@ -44,3 +44,10 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# Strip verbose/debug/info log calls in release builds to trim DEX bytecode.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

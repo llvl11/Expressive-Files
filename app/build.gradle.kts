@@ -8,7 +8,7 @@ plugins {
 android {
   namespace = "com.baiel.expressivefiles"
 
-  compileSdk { version = release(37) }
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "com.baiel.expressivefiles"
@@ -62,6 +62,24 @@ android {
     compose = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  androidResources {
+    localeFilters += listOf("en", "ru")
+  }
+  packaging {
+    resources {
+      excludes += setOf(
+        "org/apache/commons/codec/language/**",
+        "okhttp3/internal/publicsuffix/**",
+        "DebugProbesKt.bin",
+        "META-INF/AL2.0",
+        "META-INF/LGPL2.1",
+        "META-INF/LICENSE*",
+        "META-INF/NOTICE*",
+        "META-INF/androidx/**",
+        "META-INF/*.version",
+      )
+    }
+  }
   // All locales ship inside the base APK (the app applies them itself via
   // attachBaseContext), so no per-language split assets are generated.
   bundle {
@@ -83,6 +101,7 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.haze)
+  implementation(libs.haze.blur)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)

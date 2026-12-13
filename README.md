@@ -9,7 +9,7 @@ A fast Material 3 Expressive file manager for Android with a built-in archive en
 <p>
   <a href="https://github.com/llvl11/Expressive-Files/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/llvl11/Expressive-Files?label=Release&color=4285F4"></a>
   <img alt="Android 15+" src="https://img.shields.io/badge/Android-15%2B%20(API%2035)-3DDC84?logo=android&logoColor=white">
-  <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Kotlin 2.5" src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose Material 3" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-073042?logo=jetpackcompose&logoColor=4285F4">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue"></a>
 </p>
@@ -74,10 +74,10 @@ All archive inspection, extraction, and creation run locally on-device via Apach
 
 | Layer | Technology |
 | :--- | :--- |
-| **Language** | Kotlin 2.4 |
-| **UI** | Jetpack Compose, Material 3 (BOM `2026.09.00`), Navigation Compose |
+| **Language** | Kotlin 2.5 |
+| **UI** | Jetpack Compose, Material 3 (BOM `2026.12.00`), Navigation Compose |
 | **Architecture** | MVVM (`FileViewModel` + `StateFlow`, manual DI) |
-| **Visuals & Media** | [Haze](https://github.com/chrisbanes/haze) (real-time blur), Coil + `coil-video` |
+| **Visuals & Media** | [Haze 2.2](https://github.com/chrisbanes/haze) (real-time blur), Coil + `coil-video` |
 | **Archives** | Apache Commons Compress, Tukaani XZ, junrar |
 | **Testing** | JUnit 4, Robolectric, Compose UI Test (`19` test classes, `108` JVM tests) |
 
@@ -98,7 +98,7 @@ app/src/main/java/com/baiel/expressivefiles/
 ## Building
 
 ### Requirements
-- **Android Studio** (latest stable) with **Android SDK 37**
+- **Android Studio** (latest stable) with **Android SDK 37.1**
 - Target device or emulator running **Android 15 (API 35)+**
 - The Gradle daemon JDK is pinned and auto-provisioned via `gradle/gradle-daemon-jvm.properties`
 

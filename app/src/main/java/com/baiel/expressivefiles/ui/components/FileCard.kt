@@ -159,6 +159,17 @@ private fun FileCardSurface(
     )
 }
 
+private val Corner16Shape = RoundedCornerShape(16.dp)
+private val Corner20Shape = RoundedCornerShape(20.dp)
+private val Corner24Shape = RoundedCornerShape(24.dp)
+
+private fun cornerShape(corner: Dp): Shape = when (corner) {
+    16.dp -> Corner16Shape
+    20.dp -> Corner20Shape
+    24.dp -> Corner24Shape
+    else -> RoundedCornerShape(corner)
+}
+
 @Composable
 private fun FileVisual(
     item: FileItem,
@@ -170,15 +181,16 @@ private fun FileVisual(
     decodeSizePx: Int,
     modifier: Modifier = Modifier
 ) {
+    val shape = cornerShape(corner)
     if (thumbnailData(item) != null) {
         val context = LocalContext.current
-        val request = remember(item.path, decodeSizePx, item.duration) {
+        val request = remember(item.path, item.lastModified, decodeSizePx, item.duration) {
             val frameMicros = if (item.fileType != FileType.VIDEO) 0L else (item.duration?.div(2) ?: 1_000_000L)
             ImageRequest.Builder(context)
                 .data(item.file)
                 .size(decodeSizePx * 2)
                 .precision(Precision.INEXACT)
-                .crossfade(true)
+                .crossfade(120)
                 .apply {
                     if (item.fileType == FileType.VIDEO) {
                         videoFrameMicros(frameMicros)
@@ -188,12 +200,12 @@ private fun FileVisual(
                 .build()
         }
         val boxMod = if (modifier === Modifier) Modifier.size(boxSize) else modifier
-        Box(boxMod.clip(RoundedCornerShape(corner)).background(color.copy(alpha = 0.16f))) {
+        Box(boxMod.clip(shape).background(color.copy(alpha = 0.16f))) {
             Icon(icon, null, tint = color.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.Center).size(36.dp))
             AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
     } else {
-        CookieIconContainer(backgroundColor = color, size = boxSize, shape = RoundedCornerShape(corner)) {
+        CookieIconContainer(backgroundColor = color, size = boxSize, shape = shape) {
             Icon(icon, null, tint = color, modifier = Modifier.size(iconSize))
         }
     }
