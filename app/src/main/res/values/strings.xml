@@ -230,14 +230,18 @@
     <string name="op_extraction_failed">Ошибка распаковки</string>
     <string name="op_compression_failed">Ошибка сжатия</string>
     <string name="archive_error_unknown">Неизвестная ошибка</string>
+    <string name="archive_error_missing_part">Отсутствует часть архива: %1$s</string>
+    <string name="archive_error_encrypted">Зашифрованные или неподдерживаемые записи архива не поддерживаются</string>
+    <string name="notif_archive_channel_name">Операции с архивами</string>
+    <string name="notif_archive_channel_desc">Прогресс скрытых задач сжатия и распаковки</string>
     <string name="op_done">Готово</string>
     <string name="toast_archive_created">Архив создан: %1$s</string>
     <string name="toast_extraction_complete">Распаковка завершена</string>
     <plurals name="toast_extraction_kept">
         <item quantity="one">Распаковка завершена: %1$d файл оставлен без изменений</item>
-        <item quantity="few">Распаковка завершена: %1$d файла оставлены без изменения</item>
+        <item quantity="few">Распаковка завершена: %1$d файла оставлены без изменений</item>
         <item quantity="many">Распаковка завершена: %1$d файлов оставлено без изменений</item>
-        <item quantity="other">Распаковка завершена: %1$d файла оставлено без изменения</item>
+        <item quantity="other">Распаковка завершена: %1$d файла оставлено без изменений</item>
     </plurals>
     <string name="toast_compress_cancelled">Сжатие отменено</string>
     <string name="toast_extract_cancelled">Распаковка отменена</string>

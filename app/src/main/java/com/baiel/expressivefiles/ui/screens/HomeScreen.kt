@@ -1,124 +1,64 @@
 package com.baiel.expressivefiles.ui.screens
 
+import android.app.Activity
 import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.widget.Toast
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NoteAdd
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.res.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baiel.expressivefiles.R
-import com.baiel.expressivefiles.model.FileItem
-import com.baiel.expressivefiles.ui.components.ChunkyButton
-import com.baiel.expressivefiles.ui.components.CookieIconContainer
-import com.baiel.expressivefiles.ui.components.DialogActionType
-import com.baiel.expressivefiles.ui.components.elasticScrollObserver
-import com.baiel.expressivefiles.ui.components.rememberElasticScrollState
+import com.baiel.expressivefiles.model.*
+import com.baiel.expressivefiles.ui.components.*
 import com.baiel.expressivefiles.ui.screens.home.DirectoryPage
-import com.baiel.expressivefiles.ui.screens.home.HomeBottomActionStrip
-import com.baiel.expressivefiles.ui.screens.home.HomeTopBar
-import com.baiel.expressivefiles.ui.theme.ChunkyIconShape
-import com.baiel.expressivefiles.ui.theme.ChunkyTileShape
-import com.baiel.expressivefiles.ui.components.fileTypeIcon
-import com.baiel.expressivefiles.ui.theme.osIconButtonShape
+import com.baiel.expressivefiles.ui.theme.*
 import com.baiel.expressivefiles.viewmodel.FileViewModel
-import dev.chrisbanes.haze.ExperimentalHazeApi
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import kotlin.math.roundToInt
 
-/** Tap-routing callbacks hoisted into one remembered instance for stability. */
+private enum class TopBarMode { STANDARD, SEARCH, SELECTION }
+
 private class HomeCallbacks(private val viewModel: FileViewModel) {
-    // Tap routing reads the ViewModel's source of truth AT INVOCATION TIME.
-    // Even if composition state were momentarily stale, a tap while items are
-    // selected always toggles, and a tap with empty selection always opens.
     val onFileClick: (FileItem) -> Unit = { item ->
-        if (viewModel.selectedPaths.value.isNotEmpty()) viewModel.toggleSelection(item)
-        else viewModel.openFile(item)
+        if (viewModel.selectedPaths.value.isNotEmpty()) viewModel.toggleSelection(item) else viewModel.openFile(item)
     }
-    val onFileLongClick: (FileItem) -> Unit = { item -> viewModel.toggleSelection(item) }
-    val onFileMoreClick: (FileItem) -> Unit = { item -> viewModel.showActionSheet(item) }
-    val onNavigateToDir: (File) -> Unit = { dir -> viewModel.navigateToDirectory(dir) }
-    val onNavigateBack: () -> Unit = {
-        viewModel.navigateBack()
-    }
+    val onFileLongClick: (FileItem) -> Unit = { viewModel.toggleSelection(it) }
+    val onFileMoreClick: (FileItem) -> Unit = { viewModel.showActionSheet(it) }
+    val onNavigateToDir: (File) -> Unit = { viewModel.navigateToDirectory(it) }
+    val onNavigateBack: () -> Unit = { viewModel.navigateBack() }
 }
 
-@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun HomeScreen(
     viewModel: FileViewModel,
@@ -126,10 +66,6 @@ fun HomeScreen(
     onNavigateToStorageAnalysis: () -> Unit,
 ) {
     val context = LocalContext.current
-    // Only screen-level state is collected here. High-frequency or dialog-scoped
-    // flows (archive progress, action sheets, metadata spinner, storage stats...)
-    // are collected inside their consumer composables so their emissions never
-    // recompose the file list.
     val files by viewModel.files.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val currentDirectory by viewModel.currentDirectory.collectAsStateWithLifecycle()
@@ -142,93 +78,46 @@ fun HomeScreen(
     val unreadableFolder by viewModel.unreadableFolder.collectAsStateWithLifecycle()
     val categorySorts by viewModel.categorySorts.collectAsStateWithLifecycle()
 
-    // Saveable: a rotation/language change recreates the activity while the
-    // ViewModel keeps searchQuery - with a plain `remember` the search field
-    // vanished but the listing stayed filtered (and Back then exited the app
-    // instead of clearing the query).
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var showSortBar by rememberSaveable { mutableStateOf(false) }
     var showFabMenu by remember { mutableStateOf(false) }
-
-    // THE blur capture for the whole Home screen, hoisted here and passed
-    // down: the file list records itself once (inside DirectoryPage), and the
-    // glass top bar, FAB menu, strips and fade bands all sample that single
-    // capture. Two states used to nest sources - a full-page record per frame
-    // that composited every blur output twice.
     val hazeState = rememberHazeState()
-    // Elastic scroll-follow displacement for the FAB (see ElasticScrollState).
-    // A tighter cap than the strip: the heavier element should move less.
     val fabElastic = rememberElasticScrollState(maxOffset = 12.dp)
-
-    // Plain derivation from the collected state: no derivedStateOf/remembered
-    // lambda layers anywhere in the tap-routing path, so a stale flag can never
-    // swallow selection clicks or hide the action strip.
     val isSelectionMode = selectedPaths.isNotEmpty()
 
-    // Predictive back gesture state
     var backProgress by remember { mutableFloatStateOf(0f) }
     var isBackInProgress by remember { mutableStateOf(false) }
-
-    // Double-back-to-exit: at the root with nothing to pop, the first back
-    // press arms a short window; only a second press within it exits. Uses
-    // elapsedRealtime so a user-adjusted wall clock cannot break the window.
     var lastBackExitAttempt by remember { mutableLongStateOf(0L) }
     val callbacks = remember(viewModel) { HomeCallbacks(viewModel) }
-    // Hoisted: the back-handler coroutine is not a composable scope.
     val exitToastText = stringResource(R.string.back_press_again_to_exit)
 
-    // Entering selection mode hides the FAB; close its menu so it cannot
-    // resurface in an already-open state after the selection ends.
-    LaunchedEffect(isSelectionMode) {
-        if (isSelectionMode) showFabMenu = false
-    }
+    LaunchedEffect(isSelectionMode) { if (isSelectionMode) showFabMenu = false }
+    LaunchedEffect(currentDirectory) { isSearchActive = false }
 
     PredictiveBackHandler(enabled = true) { progressFlow ->
         try {
             isBackInProgress = true
-            progressFlow.collect { backEvent ->
-                backProgress = backEvent.progress
+            progressFlow.collect { backProgress = it.progress }
+            val hasSelection = viewModel.selectedPaths.value.isNotEmpty()
+            val activeCategory = viewModel.selectedCategory.value
+            val handled = when {
+                showFabMenu -> { showFabMenu = false; true }
+                hasSelection -> { viewModel.clearSelection(); true }
+                isSearchActive -> { isSearchActive = false; viewModel.setSearchQuery(""); true }
+                showSortBar -> { showSortBar = false; true }
+                activeCategory != null -> { viewModel.setCategoryFilter(null); true }
+                else -> viewModel.navigateBack()
             }
-
-            // Gesture completed: now evaluate the back action. State is read
-            // at invocation time so the decision always reflects what is on
-            // screen right now, not the values captured when the handler was
-            // (re)composed.
-            val canNavigateBack = viewModel.selectedPaths.value.isNotEmpty() ||
-                    showFabMenu || isSearchActive || showSortBar ||
-                    (viewModel.selectedCategory.value != null) ||
-                    viewModel.hasBackStack ||
-                    (viewModel.currentDirectory.value.absolutePath !=
-                        viewModel.rootDirectory.absolutePath)
-            if (!canNavigateBack) {
-                // Root state: require a second back press within the window to exit.
+            if (!handled) {
                 val now = SystemClock.elapsedRealtime()
-                if (now - lastBackExitAttempt < 2000L) {
-                    (context as? android.app.Activity)?.finish()
-                } else {
+                if (now - lastBackExitAttempt < 2000L) (context as? Activity)?.finish()
+                else {
                     lastBackExitAttempt = now
-                    android.widget.Toast.makeText(
-                        context,
-                        exitToastText,
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } else {
-                if (showFabMenu) {
-                    showFabMenu = false
-                } else if (isSearchActive) {
-                    isSearchActive = false
-                    viewModel.setSearchQuery("")
-                } else if (showSortBar) {
-                    showSortBar = false
-                } else if (selectedCategory != null) {
-                    viewModel.setCategoryFilter(null)
-                } else {
-                    viewModel.navigateBack()
+                    Toast.makeText(context, exitToastText, Toast.LENGTH_SHORT).show()
                 }
             }
         } catch (_: CancellationException) {
-            // Back gesture was canceled/aborted by the user.
+            // Back gesture canceled by user.
         } finally {
             isBackInProgress = false
             backProgress = 0f
@@ -237,299 +126,355 @@ fun HomeScreen(
 
     Scaffold(
         floatingActionButton = {
-            // FAB stays visible during selection and clipboard actions, sliding up
-            // so the bottom action strip doesn't cover it.
             val hasClipboard by viewModel.clipboard.collectAsStateWithLifecycle()
-            val fabOffset by animateDpAsState(
-                targetValue = if (isSelectionMode || hasClipboard != null) 92.dp else 0.dp,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 340f),
-                label = "fab_selection_offset"
-            )
-            Box(
-                modifier = Modifier
-                    .padding(bottom = fabOffset.coerceAtLeast(0.dp))
-                    // Elastic scroll-follow displacement, layered on top of the
-                    // selection-mode slide (see ElasticScrollState).
-                    .offset { IntOffset(0, fabElastic.offsetPx.roundToInt()) }
-            ) {
+            val fabOffset by animateDpAsState(if (isSelectionMode || hasClipboard != null) 92.dp else 0.dp, spring(0.85f, 340f), label = "fab_offset")
+            Box(Modifier.padding(bottom = fabOffset.coerceAtLeast(0.dp)).offset { IntOffset(0, fabElastic.offsetPx.roundToInt()) }) {
                 HomeFab(
                     hazeState = hazeState,
                     showFabMenu = showFabMenu,
                     onFabClick = { showFabMenu = !showFabMenu },
-                    onNewFolder = {
-                        showFabMenu = false
-                        viewModel.requestNewItem(DialogActionType.NEW_FOLDER)
-                    },
-                    onNewFile = {
-                        showFabMenu = false
-                        viewModel.requestNewItem(DialogActionType.NEW_FILE)
-                    }
+                    onNewFolder = { showFabMenu = false; viewModel.requestNewItem(DialogActionType.NEW_FOLDER) },
+                    onNewFile = { showFabMenu = false; viewModel.requestNewItem(DialogActionType.NEW_FILE) }
                 )
             }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        // The top bar (standard / search / multiselect modes) floats as a solid
-        // themed sheet instead of a Scaffold topBar slot, so the page slides
-        // under it (the FAB menu glass still samples the content). Chrome the
-        // page must clear:
+        val density = LocalDensity.current
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         var topChromeHeightPx by remember { mutableIntStateOf(0) }
-        val topChromeHeight = if (topChromeHeightPx > 0) {
-            with(LocalDensity.current) { topChromeHeightPx.toDp() }
-        } else statusBarTop + 64.dp
-        // Predictive-back preview shared by the page and the top bar, so
-        // both shrink/shift as one card during the gesture.
-        val backShiftPx = with(LocalDensity.current) { 16.dp.toPx() }
-        val backPreview: (Modifier) -> Modifier = { node ->
-            node.graphicsLayer {
-                // Progress resolves to 0 outside a gesture and EVERY property
-                // is assigned on every frame: graphicsLayer state persists
-                // between draws, so conditionally skipping assignments would
-                // strand the screen shifted/clipped after the gesture ends or
-                // is canceled.
-                //
-                // The preview is slide + fade + corner rounding ONLY - no
-                // scale. Haze computes the frosted strips' backdrop offsets
-                // from on-screen positions (which include ancestor transforms)
-                // while the captured listing replay is unscaled, so any
-                // ancestor scale makes the blurred copy drift away from the
-                // real rows (items appear duplicated, splitting from the
-                // middle). Translation, alpha and clip cancel out in that
-                // math; scale is the one transform that breaks it.
-                val progress = if (isBackInProgress) backProgress else 0f
-                translationX = progress * backShiftPx
-                alpha = 1f - (progress * 0.08f)
-                shape = RoundedCornerShape((progress * 14f).dp)
-                clip = isBackInProgress
-            }
-        }
+        val topChromeHeight = if (topChromeHeightPx > 0) with(density) { topChromeHeightPx.toDp() } else statusBarTop + 64.dp
+        val backShiftPx = with(density) { 16.dp.toPx() }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // Full-bleed INCLUDING the navigation bar: the listing scrolls
-                // under it so the bottom frost fade reaches the screen edge.
-                // Insets are handled per child (strip, list padding).
-                // Any tap anywhere closes the open FAB menu - observed without
-                // consuming, so the tap still reaches the button or row below.
                 .pointerInput(showFabMenu) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        if (showFabMenu) showFabMenu = false
-                    }
+                    awaitEachGesture { awaitFirstDown(requireUnconsumed = false); if (showFabMenu) showFabMenu = false }
                 }
-                // Same for any scroll: the menu gets out of the way but the
-                // list keeps scrolling underneath it.
                 .nestedScroll(remember(showFabMenu) {
                     object : NestedScrollConnection {
                         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                            available // unused: the connection only reacts, it never consumes
-                            source // unused: only drag/fling scrolling is observed here
                             if (showFabMenu) showFabMenu = false
                             return Offset.Zero
                         }
                     }
                 })
-                // Elastic scroll-follow: the FAB drifts with the listing scroll
-                // and springs back when scrolling stops (see ElasticScrollState).
                 .elasticScrollObserver(fabElastic)
-                .let(backPreview)
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize()
-            ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Quick sort bar now renders inside DirectoryPage as a floating
-                // glass segment under the type strip (same recipe, drift and
-                // pop) - it takes no layout space here anymore, so toggling it
-                // no longer shoves the whole page down.
-                DirectoryPage(
-                directory = currentDirectory,
-                rootDirectory = viewModel.rootDirectory,
-                files = files,
-                isLoading = isLoading,
-                // Quick sort bar state: DirectoryPage renders it as a floating
-                // glass segment. The mode/order resolution lives here (per-
-                // category sort when a filter chip is active, else the global
-                // listing sort) so the page only receives plain values.
-                showSortBar = showSortBar,
-                sortMode = selectedCategory?.let { categorySorts[it.name] }?.first ?: settings.sortMode,
-                sortOrder = selectedCategory?.let { categorySorts[it.name] }?.second ?: settings.sortOrder,
-                onSortChange = { mode, order ->
-                    val activeCategory = selectedCategory
-                    if (activeCategory != null) viewModel.setCategorySort(activeCategory, mode, order)
-                    else viewModel.updateSort(mode, order)
-                },
-                showStorageOverview = settings.showStorageOverview,
-                storageOverviewCollapsed = settings.storageOverviewCollapsed,
-                storageStatsFlow = viewModel.storageStats,
-                hazeState = hazeState,
-                selectedCategory = selectedCategory,
-                searchQuery = searchQuery,
-                isSearchActive = isSearchActive,
-                viewMode = settings.viewMode,
-                isSelectionMode = isSelectionMode,
-                selectedPaths = selectedPaths,
-                filesDirectory = filesDirectory,
-                unreadableFolder = unreadableFolder,
-                // Height of the floating top bar the page is full-bleed
-                // under; hero + floating overlays clear it inside the page.
-                topChromeHeight = topChromeHeight,
-                onNavigateToDir = callbacks.onNavigateToDir,
-                onNavigateBack = callbacks.onNavigateBack,
-                onToggleStorageCollapse = { viewModel.toggleStorageOverviewCollapsed() },
-                onCategoryClick = { category -> viewModel.setCategoryFilter(category) },
-                onAnalyzeStorageClick = onNavigateToStorageAnalysis,
-                onFileClick = callbacks.onFileClick,
-                onFileLongClick = callbacks.onFileLongClick,
-                onFileMoreClick = callbacks.onFileMoreClick,
-                onRefresh = { viewModel.refreshCurrentDirectory() }
-            )
-            }
-
-            PermissionGate(
-                viewModel = viewModel,
-                onGrant = {
-                    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                        data = "package:${context.packageName}".toUri()
-                    }
-                    context.startActivity(intent)
+                .graphicsLayer {
+                    val p = if (isBackInProgress) backProgress else 0f
+                    translationX = p * backShiftPx
+                    alpha = 1f - (p * 0.08f)
+                    shape = RoundedCornerShape((p * 14f).dp)
+                    clip = isBackInProgress
                 }
-            )
-
-            HomeBottomActionStrip(
-                clipboardFlow = viewModel.clipboard,
-                isSelectionMode = isSelectionMode,
-                selectedCount = selectedPaths.size,
-                onClearSelected = { viewModel.clearSelection() },
-                onPaste = { viewModel.pasteToCurrentDirectory() },
-                onClearClipboard = { viewModel.clearClipboard() },
-                onCopySelected = { viewModel.copySelected() },
-                onCutSelected = { viewModel.cutSelected() },
-                onCompressSelected = { viewModel.requestCreateArchive() },
-                onShareSelected = { viewModel.shareSelectedFiles() },
-                onDeleteSelected = { viewModel.deleteSelectedFiles() },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    // Full-bleed content Box: keep the strip above the
-                    // navigation bar (the component's own 16dp stays inside).
-                    .padding(bottom = padding.calculateBottomPadding())
-            )
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                DirectoryPage(
+                    directory = currentDirectory,
+                    rootDirectory = viewModel.rootDirectory,
+                    files = files,
+                    isLoading = isLoading,
+                    showSortBar = showSortBar,
+                    sortMode = selectedCategory?.let { categorySorts[it.name] }?.first ?: settings.sortMode,
+                    sortOrder = selectedCategory?.let { categorySorts[it.name] }?.second ?: settings.sortOrder,
+                    onSortChange = { mode, order ->
+                        selectedCategory?.let { viewModel.setCategorySort(it, mode, order) } ?: viewModel.updateSort(mode, order)
+                    },
+                    showStorageOverview = settings.showStorageOverview,
+                    storageOverviewCollapsed = settings.storageOverviewCollapsed,
+                    storageStatsFlow = viewModel.storageStats,
+                    hazeState = hazeState,
+                    selectedCategory = selectedCategory,
+                    searchQuery = searchQuery,
+                    isSearchActive = isSearchActive,
+                    viewMode = settings.viewMode,
+                    isSelectionMode = isSelectionMode,
+                    selectedPaths = selectedPaths,
+                    filesDirectory = filesDirectory,
+                    unreadableFolder = unreadableFolder,
+                    topChromeHeight = topChromeHeight,
+                    onNavigateToDir = callbacks.onNavigateToDir,
+                    onNavigateBack = callbacks.onNavigateBack,
+                    onToggleStorageCollapse = viewModel::toggleStorageOverviewCollapsed,
+                    onCategoryClick = viewModel::setCategoryFilter,
+                    onAnalyzeStorageClick = onNavigateToStorageAnalysis,
+                    onFileClick = callbacks.onFileClick,
+                    onFileLongClick = callbacks.onFileLongClick,
+                    onFileMoreClick = callbacks.onFileMoreClick,
+                    onRefresh = viewModel::refreshCurrentDirectory
+                )
+                PermissionGate(viewModel) {
+                    context.startActivity(
+                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply { data = "package:${context.packageName}".toUri() }
+                    )
+                }
+                HomeBottomActionStrip(
+                    clipboardFlow = viewModel.clipboard,
+                    isSelectionMode = isSelectionMode,
+                    selectedCount = selectedPaths.size,
+                    onClearSelected = viewModel::clearSelection,
+                    onPaste = viewModel::pasteToCurrentDirectory,
+                    onClearClipboard = viewModel::clearClipboard,
+                    onCopySelected = viewModel::copySelected,
+                    onCutSelected = viewModel::cutSelected,
+                    onCompressSelected = viewModel::requestCreateArchive,
+                    onShareSelected = viewModel::shareSelectedFiles,
+                    onDeleteSelected = viewModel::deleteSelectedFiles,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding())
+                )
             }
-
-            // Top bar: standard title, search field and the multiselect
-            // toolbar float transparently above the full-bleed listing. No
-            // background is drawn here: the progressive blur band at the top
-            // of DirectoryPage now spans this whole area (full frost at the
-            // screen edge melting downward), so the bar and the frost read
-            // as one continuous surface with no hard bottom edge. In search
-            // mode that band is dropped (DirectoryPage), so the field floats
-            // on the bare listing. Lives OUTSIDE the list's subtree so it
-            // never samples its own pixels.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .onSizeChanged { topChromeHeightPx = it.height }
-            ) {
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { topChromeHeightPx = it.height }) {
                 HomeTopBar(
                     isSearchActive = isSearchActive,
                     onSearchActiveChange = { isSearchActive = it },
                     searchQuery = searchQuery,
-                    onSearchQueryChange = { viewModel.setSearchQuery(it) },
+                    onSearchQueryChange = viewModel::setSearchQuery,
                     isSelectionMode = isSelectionMode,
                     selectedPathsCount = selectedPaths.size,
                     isAllSelected = isAllSelected,
-                    onSelectAll = { viewModel.selectAll() },
+                    onSelectAll = viewModel::selectAll,
                     viewMode = settings.viewMode,
-                    onViewModeChange = { viewModel.updateViewMode(it) },
+                    onViewModeChange = viewModel::updateViewMode,
                     showSortBar = showSortBar,
                     onToggleSortBar = { showSortBar = !showSortBar },
                     onNavigateToSettings = onNavigateToSettings
                 )
             }
-
         }
     }
 }
 
-/** Collects permission state locally so it never recomposes the screen. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PermissionGate(
-    viewModel: FileViewModel,
-    onGrant: () -> Unit
+private fun HomeTopBar(
+    isSearchActive: Boolean,
+    onSearchActiveChange: (Boolean) -> Unit,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    isSelectionMode: Boolean,
+    selectedPathsCount: Int,
+    onSelectAll: () -> Unit,
+    isAllSelected: Boolean,
+    viewMode: ViewMode,
+    onViewModeChange: (ViewMode) -> Unit,
+    showSortBar: Boolean,
+    onToggleSortBar: () -> Unit,
+    onNavigateToSettings: () -> Unit
 ) {
-    val hasPermission by viewModel.hasStoragePermission.collectAsStateWithLifecycle()
-    var dismissedByUser by rememberSaveable { mutableStateOf(false) }
-
-    // Re-armed whenever access is granted so a later revoke re-prompts once.
-    LaunchedEffect(hasPermission) {
-        if (hasPermission) dismissedByUser = false
-    }
-
-    if (!hasPermission && !dismissedByUser) {
-        Dialog(onDismissRequest = { dismissedByUser = true }) {
-            Surface(
-                shape = ChunkyTileShape,
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
-            ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CookieIconContainer(
-                            backgroundColor = MaterialTheme.colorScheme.error,
-                            size = 44.dp,
-                            shape = ChunkyIconShape
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.FolderZip,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onError,
-                                modifier = Modifier.size(24.dp)
-                            )
+    val focusRequester = remember { FocusRequester() }
+    TopAppBar(
+        title = {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                AnimatedContent(
+                    targetState = when {
+                        isSearchActive -> TopBarMode.SEARCH
+                        isSelectionMode -> TopBarMode.SELECTION
+                        else -> TopBarMode.STANDARD
+                    },
+                    transitionSpec = {
+                        if (targetState == TopBarMode.SEARCH) {
+                            (fadeIn(tween(220)) + expandHorizontally(tween(220), Alignment.Start)) togetherWith
+                                (fadeOut(tween(180)) + shrinkHorizontally(tween(180), Alignment.Start))
+                        } else {
+                            (fadeIn(tween(220)) + scaleIn(tween(220), 0.92f)) togetherWith
+                                (fadeOut(tween(180)) + scaleOut(tween(180), 0.92f))
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.perm_all_files_access_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface
+                    },
+                    label = "topbar_title"
+                ) { mode ->
+                    when (mode) {
+                        TopBarMode.SEARCH -> SearchTextField(searchQuery, onSearchQueryChange, { onSearchQueryChange("") }, focusRequester)
+                        TopBarMode.SELECTION -> Text(
+                            pluralStringResource(R.plurals.topbar_selected_count, selectedPathsCount, selectedPathsCount),
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        TopBarMode.STANDARD -> Text(
+                            stringResource(R.string.app_title), style = MaterialTheme.typography.displayMedium,
+                            color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Text(
-                        text = stringResource(R.string.perm_all_files_access_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ChunkyButton(
-                            text = stringResource(R.string.action_not_now),
-                            onClick = { dismissedByUser = true },
-                            backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
+                }
+            }
+        },
+        actions = {
+            AnimatedContent(
+                targetState = isSearchActive,
+                transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = 0.85f)) togetherWith (fadeOut(tween(180)) + scaleOut(targetScale = 0.85f)) },
+                label = "topbar_actions_search"
+            ) { searching ->
+                if (searching) {
+                    ChunkyIconButton(Icons.Rounded.Close, { onSearchQueryChange(""); onSearchActiveChange(false) }, contentDescription = stringResource(R.string.topbar_clear_search))
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ChunkyIconButton(Icons.Rounded.Search, { onSearchActiveChange(true) }, contentDescription = stringResource(R.string.topbar_search), shape = osIconButtonShape(CircleShape))
+                        ChunkyIconButton(
+                            icon = when (viewMode) {
+                                ViewMode.LIST -> Icons.AutoMirrored.Rounded.ViewList
+                                ViewMode.GRID -> Icons.Rounded.GridView
+                                ViewMode.EXPRESSIVE_CARDS -> Icons.Rounded.Dashboard
+                            },
+                            onClick = { onViewModeChange(ViewMode.entries[(viewMode.ordinal + 1) % ViewMode.entries.size]) },
+                            contentDescription = stringResource(R.string.topbar_switch_view),
+                            shape = osIconButtonShape(ExpressiveRoundedShape)
                         )
-                        ChunkyButton(
-                            text = stringResource(R.string.action_grant),
-                            onClick = onGrant,
-                            backgroundColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                            modifier = Modifier.weight(1f)
+                        ChunkyIconButton(
+                            icon = Icons.AutoMirrored.Rounded.Sort,
+                            onClick = onToggleSortBar,
+                            contentDescription = stringResource(R.string.topbar_sort),
+                            shape = osIconButtonShape(ExpressiveAsymmetricShape),
+                            backgroundColor = if (showSortBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant,
+                            tint = if (showSortBar) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        AnimatedContent(
+                            targetState = isSelectionMode,
+                            transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = 0.85f)) togetherWith (fadeOut(tween(180)) + scaleOut(targetScale = 0.85f)) },
+                            label = "topbar_actions_dynamic"
+                        ) { selecting ->
+                            if (selecting) {
+                                ChunkyIconButton(
+                                    icon = if (isAllSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
+                                    onClick = onSelectAll,
+                                    shape = osIconButtonShape(PillShape),
+                                    contentDescription = stringResource(if (isAllSelected) R.string.topbar_deselect_all else R.string.topbar_select_all)
+                                )
+                            } else {
+                                ChunkyIconButton(Icons.Rounded.Settings, onNavigateToSettings, contentDescription = stringResource(R.string.topbar_settings))
+                            }
+                        }
                     }
+                }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+    )
+}
+
+@Composable
+private fun SearchTextField(query: String, onQueryChange: (String) -> Unit, onClear: () -> Unit, focusRequester: FocusRequester) {
+    LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
+    Surface(
+        shape = ExpressiveRoundedShape,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        modifier = Modifier.fillMaxWidth().height(44.dp).padding(end = 8.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) Text(stringResource(R.string.topbar_search_hint), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                )
+            }
+            if (query.isNotEmpty()) {
+                IconButton(onClick = onClear, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Close, stringResource(R.string.topbar_clear_search), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalHazeApi::class)
+@Composable
+internal fun HomeBottomActionStrip(
+    clipboardFlow: StateFlow<ClipboardState?>,
+    isSelectionMode: Boolean,
+    selectedCount: Int,
+    onClearSelected: () -> Unit,
+    onPaste: (() -> Unit)?,
+    onClearClipboard: () -> Unit,
+    onCopySelected: () -> Unit,
+    onCutSelected: () -> Unit,
+    onCompressSelected: () -> Unit,
+    onShareSelected: () -> Unit,
+    onDeleteSelected: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val clipboard by clipboardFlow.collectAsStateWithLifecycle()
+    Box(modifier) {
+        AnimatedVisibility(
+            visible = clipboard != null && !isSelectionMode && onPaste != null,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+        ) {
+            clipboard?.let { clip ->
+                Surface(shape = ChunkyTileShape, color = MaterialTheme.colorScheme.primaryContainer, tonalElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (clip.action == ClipboardAction.COPY) Icons.Rounded.ContentCopy else Icons.Rounded.ContentCut, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    stringResource(if (clip.action == ClipboardAction.COPY) R.string.clipboard_copy_action else R.string.clipboard_move_action) + " " +
+                                        pluralStringResource(R.plurals.clipboard_items_suffix, clip.items.size, clip.items.size),
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(stringResource(R.string.clipboard_paste_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChunkyIconButton(Icons.Rounded.ContentPaste, { onPaste?.invoke() }, size = 40.dp, shape = PillShape, backgroundColor = MaterialTheme.colorScheme.primary, tint = MaterialTheme.colorScheme.onPrimary, contentDescription = stringResource(R.string.clipboard_paste))
+                            ChunkyIconButton(Icons.Rounded.Close, onClearClipboard, size = 40.dp, shape = PillShape, backgroundColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f), tint = MaterialTheme.colorScheme.onPrimaryContainer, contentDescription = stringResource(R.string.clipboard_clear))
+                        }
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = isSelectionMode && selectedCount > 0,
+            enter = slideInVertically { it } + fadeIn(tween(250)),
+            exit = slideOutVertically { it } + fadeOut(tween(200)),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+        ) {
+            Surface(shape = ChunkyTileShape, color = MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    val accent = MaterialTheme.colorScheme.primary
+                    val accentBg = accent.copy(alpha = 0.2f)
+                    ChunkyIconButton(Icons.Rounded.ContentCopy, onCopySelected, size = 44.dp, shape = osIconButtonShape(CircleShape), backgroundColor = accentBg, tint = accent, contentDescription = stringResource(R.string.strip_copy))
+                    ChunkyIconButton(Icons.Rounded.ContentCut, onCutSelected, size = 44.dp, shape = osIconButtonShape(ExpressiveRoundedShape), backgroundColor = accentBg, tint = accent, contentDescription = stringResource(R.string.strip_move))
+                    ChunkyIconButton(Icons.Rounded.Archive, onCompressSelected, size = 44.dp, shape = osIconButtonShape(ExpressiveAsymmetricShape), backgroundColor = accentBg, tint = accent, contentDescription = stringResource(R.string.strip_compress))
+                    ChunkyIconButton(Icons.Rounded.Share, onShareSelected, size = 44.dp, shape = osIconButtonShape(PillShape), backgroundColor = accentBg, tint = accent, contentDescription = stringResource(R.string.strip_share))
+                    ChunkyIconButton(Icons.Rounded.Delete, onDeleteSelected, size = 44.dp, backgroundColor = MaterialTheme.colorScheme.error.copy(alpha = 0.15f), tint = MaterialTheme.colorScheme.error, contentDescription = stringResource(R.string.strip_delete))
+                    ChunkyIconButton(Icons.Rounded.Close, onClearSelected, size = 44.dp, shape = osIconButtonShape(ExpressiveLeafShape), backgroundColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), contentDescription = stringResource(R.string.strip_clear_selection))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionGate(viewModel: FileViewModel, onGrant: () -> Unit) {
+    val hasPermission by viewModel.hasStoragePermission.collectAsStateWithLifecycle()
+    var dismissed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasPermission) { if (hasPermission) dismissed = false }
+    if (!hasPermission && !dismissed) {
+        ChunkyDialogShell(
+            onDismiss = { dismissed = true },
+            icon = Icons.Rounded.FolderZip,
+            iconBackgroundColor = MaterialTheme.colorScheme.error,
+            iconTint = MaterialTheme.colorScheme.onError,
+            iconShape = ChunkyIconShape,
+            title = stringResource(R.string.perm_all_files_access_title),
+            confirmText = stringResource(R.string.action_grant),
+            cancelText = stringResource(R.string.action_not_now),
+            onConfirm = onGrant,
+            confirmBackgroundColor = MaterialTheme.colorScheme.error,
+            confirmContentColor = MaterialTheme.colorScheme.onError,
+            confirmWeight = 1f
+        ) {
+            Text(stringResource(R.string.perm_all_files_access_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun HomeFab(
     hazeState: HazeState,
@@ -539,82 +484,26 @@ private fun HomeFab(
     onNewFile: () -> Unit
 ) {
     val view = LocalView.current
-    val windowInfo = LocalWindowInfo.current
-    val density = LocalDensity.current
-    val buttonWidth = with(density) { (windowInfo.containerSize.width * 0.65f).toDp().coerceAtMost(280.dp) }
+    val buttonWidth = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.width * 0.65f).toDp().coerceAtMost(280.dp) }
+    val fabScale by animateFloatAsState(if (showFabMenu) 0.92f else 1f, spring(0.45f, 380f), label = "fab_scale")
+    val fabRotation by animateFloatAsState(if (showFabMenu) 45f else 0f, spring(0.5f, 380f), label = "fab_rot")
 
-    // Shape morph: squircle pill when closed -> full circle when open,
-    // while the plus rotates into an X. Purely draw-time properties.
-    val fabScale by animateFloatAsState(
-        targetValue = if (showFabMenu) 0.92f else 1f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = 380f),
-        label = "fab_cookie_scale"
-    )
-    val fabRotation by animateFloatAsState(
-        targetValue = if (showFabMenu) 45f else 0f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = 380f),
-        label = "fab_icon_rotation"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AnimatedVisibility(
             visible = showFabMenu,
-            // Subtle: a short fade with a quarter-height glide, no big slide.
-            enter = fadeIn(tween(160)) + slideInVertically(spring(dampingRatio = 0.6f, stiffness = 380f)) { it / 3 },
+            enter = fadeIn(tween(160)) + slideInVertically(spring(0.6f, 380f)) { it / 3 },
             exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 6 }
         ) {
-            // Frosted glass panel: replays the file listing blurred behind the
-            // menu actions, matching the floating filter strip treatment.
-            val isDarkBg = MaterialTheme.colorScheme.background.luminance() < 0.5f
-            val menuTint = if (isDarkBg) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
-                           else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = Color.Transparent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(26.dp))
-                    .hazeEffect(hazeState) {
-                        blurRadius = 12.dp
-                        tints = listOf(HazeTint(menuTint))
-                        noiseFactor = 0f
-                        inputScale = HazeInputScale.Fixed(0.66f)
-                    }
-            ) {
-                Column(
-                    modifier = Modifier.padding(10.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ChunkyButton(
-                        text = stringResource(R.string.fab_new_folder),
-                        icon = Icons.Rounded.CreateNewFolder,
-                        onClick = onNewFolder,
-                        height = 56.dp,
-                        backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.width(buttonWidth)
-                    )
-                    ChunkyButton(
-                        text = stringResource(R.string.fab_new_file),
-                        icon = Icons.AutoMirrored.Rounded.NoteAdd,
-                        onClick = onNewFile,
-                        height = 56.dp,
-                        backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.width(buttonWidth)
-                    )
+            val shape = RoundedCornerShape(26.dp)
+            Surface(shape = shape, color = Color.Transparent, modifier = Modifier.frostedGlass(hazeState, frostedGlassTint(), blur = 12.dp, shape = shape, downscale = 0.66f)) {
+                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChunkyButton(stringResource(R.string.fab_new_folder), onNewFolder, Modifier.width(buttonWidth), Icons.Rounded.CreateNewFolder, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, height = 56.dp)
+                    ChunkyButton(stringResource(R.string.fab_new_file), onNewFile, Modifier.width(buttonWidth), Icons.AutoMirrored.Rounded.NoteAdd, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, height = 56.dp)
                 }
             }
         }
-
         FloatingActionButton(
-            onClick = {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                onFabClick()
-            },
+            onClick = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); onFabClick() },
             shape = osIconButtonShape(),
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -622,11 +511,9 @@ private fun HomeFab(
             modifier = Modifier.size(80.dp).graphicsLayer { scaleX = fabScale; scaleY = fabScale }
         ) {
             Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = if (showFabMenu) stringResource(R.string.fab_close_actions) else stringResource(R.string.fab_add_actions),
-                modifier = Modifier
-                    .size(32.dp)
-                    .graphicsLayer { rotationZ = fabRotation }
+                Icons.Rounded.Add,
+                contentDescription = stringResource(if (showFabMenu) R.string.fab_close_actions else R.string.fab_add_actions),
+                modifier = Modifier.size(32.dp).graphicsLayer { rotationZ = fabRotation }
             )
         }
     }

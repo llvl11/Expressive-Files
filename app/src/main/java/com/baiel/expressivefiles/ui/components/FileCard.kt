@@ -2,123 +2,59 @@
 
 package com.baiel.expressivefiles.ui.components
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.Audiotrack
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.Unarchive
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.res.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.request.videoFrameMicros
+import coil.request.*
 import coil.size.Precision
 import com.baiel.expressivefiles.R
-import com.baiel.expressivefiles.model.ArchiveType
-import com.baiel.expressivefiles.model.FileItem
-import com.baiel.expressivefiles.model.FileType
-import com.baiel.expressivefiles.model.label
-import com.baiel.expressivefiles.ui.theme.ApkColor
-import com.baiel.expressivefiles.ui.theme.Archive7zColor
-import com.baiel.expressivefiles.ui.theme.ArchiveColor
-import com.baiel.expressivefiles.ui.theme.ArchiveRarColor
-import com.baiel.expressivefiles.ui.theme.ArchiveTarColor
-import com.baiel.expressivefiles.ui.theme.ArchiveZipColor
-import com.baiel.expressivefiles.ui.theme.AudioColor
-import com.baiel.expressivefiles.ui.theme.CodeColor
-import com.baiel.expressivefiles.ui.theme.DocumentColor
-import com.baiel.expressivefiles.ui.theme.FolderColor
-import com.baiel.expressivefiles.ui.theme.ImageColor
-import com.baiel.expressivefiles.ui.theme.OtherFileColor
-import com.baiel.expressivefiles.ui.theme.PillShape
-import com.baiel.expressivefiles.ui.theme.VideoColor
-import com.baiel.expressivefiles.ui.theme.osCardShape
+import com.baiel.expressivefiles.model.*
+import com.baiel.expressivefiles.ui.theme.*
 import com.baiel.expressivefiles.util.DirectVideoDecoderFactory
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.ln
-import kotlin.math.pow
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.*
+import kotlin.math.*
 
-fun getFileIconAndColor(
-    item: FileItem,
-    themedFolderColor: Color? = null
-): Pair<ImageVector, Color> {
-    if (item.isDirectory) {
-        return Pair(Icons.Rounded.Folder, themedFolderColor ?: FolderColor)
-    }
-
+fun getFileIconAndColor(item: FileItem, themedFolderColor: Color? = null): Pair<ImageVector, Color> {
+    if (item.isDirectory) return Icons.Rounded.Folder to (themedFolderColor ?: FolderColor)
     return when (item.fileType) {
-        FileType.ARCHIVE ->
-            when (item.archiveType) {
-                ArchiveType.ZIP -> Pair(Icons.Rounded.FolderZip, ArchiveZipColor)
-                ArchiveType.SEVEN_Z -> Pair(Icons.Rounded.Archive, Archive7zColor)
-                ArchiveType.TAR, ArchiveType.TAR_GZ -> Pair(Icons.Rounded.Unarchive, ArchiveTarColor)
-                ArchiveType.RAR -> Pair(Icons.Rounded.Archive, ArchiveRarColor)
-                else -> Pair(Icons.Rounded.FolderZip, ArchiveZipColor)
-            }
-        FileType.IMAGE -> Pair(fileTypeIcon(FileType.IMAGE), ImageColor)
-        FileType.VIDEO -> Pair(fileTypeIcon(FileType.VIDEO), VideoColor)
-        FileType.AUDIO -> Pair(fileTypeIcon(FileType.AUDIO), AudioColor)
-        FileType.DOCUMENT -> Pair(fileTypeIcon(FileType.DOCUMENT), DocumentColor)
-        FileType.CODE -> Pair(fileTypeIcon(FileType.CODE), CodeColor)
-        FileType.APK -> Pair(fileTypeIcon(FileType.APK), ApkColor)
-        else -> Pair(fileTypeIcon(FileType.OTHER), OtherFileColor)
+        FileType.ARCHIVE -> when (item.archiveType) {
+            ArchiveType.SEVEN_Z -> Icons.Rounded.Archive to Archive7zColor
+            ArchiveType.TAR, ArchiveType.TAR_GZ -> Icons.Rounded.Unarchive to ArchiveTarColor
+            ArchiveType.RAR -> Icons.Rounded.Archive to ArchiveRarColor
+            else -> Icons.Rounded.FolderZip to ArchiveZipColor
+        }
+        FileType.IMAGE -> fileTypeIcon(FileType.IMAGE) to ImageColor
+        FileType.VIDEO -> fileTypeIcon(FileType.VIDEO) to VideoColor
+        FileType.AUDIO -> fileTypeIcon(FileType.AUDIO) to AudioColor
+        FileType.DOCUMENT -> fileTypeIcon(FileType.DOCUMENT) to DocumentColor
+        FileType.CODE -> fileTypeIcon(FileType.CODE) to CodeColor
+        FileType.APK -> fileTypeIcon(FileType.APK) to ApkColor
+        else -> fileTypeIcon(FileType.OTHER) to OtherFileColor
     }
 }
 
-/** Stock Material rounded glyph for a file type (shared by every surface). */
 fun fileTypeIcon(type: FileType): ImageVector = when (type) {
     FileType.FOLDER -> Icons.Rounded.Folder
     FileType.ARCHIVE -> Icons.Rounded.FolderZip
@@ -132,174 +68,52 @@ fun fileTypeIcon(type: FileType): ImageVector = when (type) {
 }
 
 fun formatFileSize(bytes: Long): String {
-    if (bytes < 1024) return "$bytes B"
-    // exp lands in 1..6 for any Long (index 0..5 into "KMGTPE"); the coerce
-    // keeps the index total if this is ever fed a wider type or an unlucky
-    // floating-point edge.
-    val exp = (ln(bytes.toDouble()) / ln(1024.0)).toInt().coerceIn(1, 6)
-    val pre = "KMGTPE"[exp - 1]
-    return String.format(Locale.getDefault(), "%.1f %sB", bytes / 1024.0.pow(exp.toDouble()), pre)
+    val safe = bytes.coerceAtLeast(0L)
+    if (safe < 1024) return "$safe B"
+    val exp = (ln(safe.toDouble()) / ln(1024.0)).toInt().coerceIn(1, 6)
+    return String.format(Locale.getDefault(), "%.1f %sB", safe / 1024.0.pow(exp.toDouble()), "KMGTPE"[exp - 1])
 }
 
-/** Sentinel returned while a stat has not arrived yet; callers localize it. */
 const val DATE_LOADING_SENTINEL = "Loading..."
+
+@Volatile private var sharedDateFmt: Pair<Locale, DateTimeFormatter>? = null
 
 fun formatDate(timestamp: Long?): String {
     if (timestamp == null || timestamp <= 0) return DATE_LOADING_SENTINEL
-    // Compose UI is main-thread confined, so a single shared formatter is safe
-    // and avoids allocating a SimpleDateFormat on every recomposition while scrolling.
-    return dateFormat().format(Date(timestamp))
-}
-
-private const val DATE_PATTERN = "MMM d, yyyy  h:mm a"
-
-// Rebuilt whenever the system locale changes so month/day names follow the
-// active locale instead of freezing the one captured at process start.
-private var sharedDateLocale: Locale? = null
-private var sharedDateFormat: SimpleDateFormat? = null
-
-private fun dateFormat(): SimpleDateFormat {
     val locale = Locale.getDefault()
-    val current = sharedDateFormat
-    if (current == null || sharedDateLocale != locale) {
-        // Freshly built and returned directly, so the shared field is never
-        // read back through a non-null assertion.
-        val rebuilt = SimpleDateFormat(DATE_PATTERN, locale)
-        sharedDateFormat = rebuilt
-        sharedDateLocale = locale
-        return rebuilt
-    }
-    return current
+    val fmt = sharedDateFmt?.takeIf { it.first == locale }?.second
+        ?: DateTimeFormatter.ofPattern("MMM d, yyyy  h:mm a", locale).also { sharedDateFmt = locale to it }
+    return fmt.format(Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()))
 }
 
-/**
- * Badge/pill label for an archive format lives in the model layer
- * ([com.baiel.expressivefiles.model.label]) so the ViewModel can reuse it for
- * progress operations.
- */
+val CREATABLE_ARCHIVE_FORMATS = listOf(ArchiveType.ZIP, ArchiveType.SEVEN_Z, ArchiveType.TAR_GZ, ArchiveType.TAR)
 
-/** Formats every archive type that can be produced by this app. */
-val CREATABLE_ARCHIVE_FORMATS = listOf(
-    ArchiveType.ZIP,
-    ArchiveType.SEVEN_Z,
-    ArchiveType.TAR_GZ,
-    ArchiveType.TAR
-)
-
-// Single source of truth for which entries load a real thumbnail through Coil.
 private fun thumbnailData(item: FileItem): File? = when (item.fileType) {
-    FileType.IMAGE, FileType.VIDEO -> item.file // Coil's custom Fetchers handle these
-    // Only a real .apk yields a PackageInfo icon. .xapk/.apks/.aab are zip
-    // containers (also typed APK): handing them to ApkIconFetcher fails the
-    // request, so keep them on the drawable icon instead.
+    FileType.IMAGE, FileType.VIDEO -> item.file
     FileType.APK -> item.file.takeIf { it.extension.equals("apk", ignoreCase = true) }
     else -> null
 }
 
-/**
- * Builds a tightly-capped thumbnail request:
- * - INEXACT precision lets Coil decode smaller than requested instead of rounding up.
- * - Video frames are sampled at 0.5 s: frame 0 of many MP4/MKV files is black,
- *   which made video thumbnails render as solid dark squares.
- */
-@Composable
-private fun rememberThumbModel(item: FileItem, sizePx: Int): ImageRequest {
-    val context = LocalContext.current
-    // duration is part of the key: durations arrive AFTER the first render
-    // (startVideoDurationEnrichment fills them in per row), and with only
-    // (path, sizePx) the request was never rebuilt - first-visit videos kept
-    // the 1 s fallback frame instead of the documented half-duration frame.
-    return remember(item.path, sizePx, item.duration) {
-        val frameMicros = when {
-            item.fileType != FileType.VIDEO -> 0L
-            item.duration != null -> item.duration / 2
-            else -> 1_000_000L // Default to 1s if duration unknown
-        }
+private fun FileItem.readableArchiveLabel(): String? =
+    archiveType?.takeIf { fileType == FileType.ARCHIVE && it != ArchiveType.OTHER }?.label
 
-        ImageRequest.Builder(context)
-            .data(item.file)
-            .size(sizePx * 2)
-            .precision(Precision.INEXACT)
-            .crossfade(true)
-            .apply {
-                if (item.fileType == FileType.VIDEO) {
-                    videoFrameMicros(frameMicros)
-                    // Bypasses MimeTypeMap gaps (mkv/avi/etc. previously decoded
-                    // to nothing) by forcing the frame decoder for video loads.
-                    decoderFactory(DirectVideoDecoderFactory)
-                }
-            }
-            .build()
-    }
-}
-
-/**
- * Thumbnail container with the file-type icon painted underneath the image, so
- * a failed/slow decode shows a meaningful icon instead of an empty square.
- * The caller owns the container size through [modifier].
- */
-@Composable
-private fun ThumbnailSlot(
-    fallbackIcon: ImageVector,
-    tint: Color,
-    item: FileItem,
-    decodeSizePx: Int,
-    corner: Dp,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(corner))
-            .background(tint.copy(alpha = 0.16f))
-    ) {
-        Icon(
-            imageVector = fallbackIcon,
-            contentDescription = null,
-            tint = tint.copy(alpha = 0.85f),
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(36.dp)
-        )
-        AsyncImage(
-            model = rememberThumbModel(item, decodeSizePx),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Shared card plumbing (deduplicated across list/grid/expressive cards)
-// ---------------------------------------------------------------------------
-
-/** Icon + category color resolved once per item, folder tint themed per palette. */
 @Composable
 private fun rememberIconTint(item: FileItem): Pair<ImageVector, Color> {
-    val themedFolderColor = MaterialTheme.colorScheme.primary
-    return remember(item.fileType, item.archiveType, themedFolderColor) {
-        getFileIconAndColor(item, themedFolderColor)
-    }
+    val folderColor = MaterialTheme.colorScheme.primary
+    return remember(item.fileType, item.archiveType, folderColor) { getFileIconAndColor(item, folderColor) }
 }
 
-/** Haptic-wrapped click handlers kept identity-stable across recompositions. */
 private class CardGestures(val click: () -> Unit, val longClick: () -> Unit)
 
 @Composable
 private fun rememberCardGestures(onClick: () -> Unit, onLongClick: () -> Unit): CardGestures {
     val view = LocalView.current
-    val latestClick by rememberUpdatedState(onClick)
-    val latestLongClick by rememberUpdatedState(onLongClick)
+    val click by rememberUpdatedState(onClick)
+    val longClick by rememberUpdatedState(onLongClick)
     return remember {
         CardGestures(
-            click = {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                latestClick()
-            },
-            longClick = {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-                latestLongClick()
-            }
+            click = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); click() },
+            longClick = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); longClick() }
         )
     }
 }
@@ -311,7 +125,7 @@ private fun rememberMetaSizeText(item: FileItem): String {
     return if (item.isDirectory) {
         item.childCount?.let { pluralStringResource(R.plurals.list_items_suffix, it, it) } ?: empty
     } else {
-        remember(item.size, unknown) { item.size?.let { formatFileSize(it) } ?: unknown }
+        remember(item.size, unknown) { item.size?.let(::formatFileSize) ?: unknown }
     }
 }
 
@@ -323,43 +137,92 @@ private fun rememberMetaDateText(item: FileItem): String {
     }
 }
 
-@Composable
-private fun Modifier.cardTap(shape: Shape, gestures: CardGestures): Modifier =
-    this
-        // Clip before the click modifier so the ripple follows the card's
-        // rounded corners instead of spilling as a sharp rectangle.
-        .clip(shape)
-        .combinedClickable(
-            onClick = gestures.click,
-            onLongClick = gestures.longClick
-        )
-
-@Composable
-private fun ArchiveBadge(color: Color, typeLabel: String) {
-    CookieBadge(
-        text = typeLabel,
-        backgroundColor = color.copy(alpha = 0.15f),
-        contentColor = color
-    )
-}
-
-@Composable
-private fun SelectionCheckbox(isSelected: Boolean, onTap: () -> Unit) {
-    Checkbox(
-        checked = isSelected,
-        onCheckedChange = { onTap() },
-        colors = CheckboxDefaults.colors(
-            checkedColor = MaterialTheme.colorScheme.primary,
-            checkmarkColor = MaterialTheme.colorScheme.onPrimary
-        )
-    )
-}
-
-// ---------------------------------------------------------------------------
-// Cards
-// ---------------------------------------------------------------------------
-
 @OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FileCardSurface(
+    isSelected: Boolean,
+    gestures: CardGestures,
+    modifier: Modifier,
+    expressive: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val shape: Shape = osCardShape(expressive)
+    val shadow by animateDpAsState(if (isSelected) (if (expressive) 4.dp else 3.dp) else (if (expressive) 2.dp else 1.dp), label = "card_shadow")
+    Surface(
+        modifier = modifier.fillMaxWidth().clip(shape).combinedClickable(onClick = gestures.click, onLongClick = gestures.longClick),
+        shape = shape,
+        color = if (isSelected) lerp(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface, if (expressive) 0.25f else 0.3f)
+        else MaterialTheme.colorScheme.surface,
+        border = if (isSelected) BorderStroke(if (expressive) 2.dp else 1.dp, MaterialTheme.colorScheme.primary) else null,
+        shadowElevation = shadow,
+        content = content
+    )
+}
+
+@Composable
+private fun FileVisual(
+    item: FileItem,
+    icon: ImageVector,
+    color: Color,
+    boxSize: Dp,
+    corner: Dp,
+    iconSize: Dp,
+    decodeSizePx: Int,
+    modifier: Modifier = Modifier
+) {
+    if (thumbnailData(item) != null) {
+        val context = LocalContext.current
+        val request = remember(item.path, decodeSizePx, item.duration) {
+            val frameMicros = if (item.fileType != FileType.VIDEO) 0L else (item.duration?.div(2) ?: 1_000_000L)
+            ImageRequest.Builder(context)
+                .data(item.file)
+                .size(decodeSizePx * 2)
+                .precision(Precision.INEXACT)
+                .crossfade(true)
+                .apply {
+                    if (item.fileType == FileType.VIDEO) {
+                        videoFrameMicros(frameMicros)
+                        decoderFactory(DirectVideoDecoderFactory)
+                    }
+                }
+                .build()
+        }
+        val boxMod = if (modifier === Modifier) Modifier.size(boxSize) else modifier
+        Box(boxMod.clip(RoundedCornerShape(corner)).background(color.copy(alpha = 0.16f))) {
+            Icon(icon, null, tint = color.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.Center).size(36.dp))
+            AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+    } else {
+        CookieIconContainer(backgroundColor = color, size = boxSize, shape = RoundedCornerShape(corner)) {
+            Icon(icon, null, tint = color, modifier = Modifier.size(iconSize))
+        }
+    }
+}
+
+@Composable
+private fun SelectionCheckbox(isSelected: Boolean, onTap: () -> Unit) = Checkbox(
+    checked = isSelected,
+    onCheckedChange = { onTap() },
+    colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary, checkmarkColor = MaterialTheme.colorScheme.onPrimary)
+)
+
+@Composable
+private fun FileMetaRow(item: FileItem, spacing: Dp, dateSize: TextUnit = TextUnit.Unspecified) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing)) {
+        Text(rememberMetaSizeText(item), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("•", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        Text(
+            text = rememberMetaDateText(item),
+            style = MaterialTheme.typography.bodySmall,
+            fontSize = dateSize,
+            color = MaterialTheme.colorScheme.outline,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+    }
+}
+
 @Composable
 fun FileListCard(
     item: FileItem,
@@ -373,130 +236,45 @@ fun FileListCard(
 ) {
     val (icon, color) = rememberIconTint(item)
     val gestures = rememberCardGestures(onClick, onLongClick)
-    val cardShape = osCardShape()
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .cardTap(cardShape, gestures),
-        shape = cardShape,
-        color = if (isSelected) lerp(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface, 0.3f)
-                else MaterialTheme.colorScheme.surface,
-        border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
-        shadowElevation = if (isSelected) 3.dp else 1.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Icon or Image Thumbnail (icon stays underneath as error fallback)
-            val thumbnail = thumbnailData(item)
-            if (thumbnail != null) {
-                ThumbnailSlot(
-                    fallbackIcon = icon,
-                    tint = color,
-                    item = item,
-                    decodeSizePx = 64,
-                    corner = 16.dp,
-                    modifier = Modifier.size(48.dp)
-                )
-            } else {
-                CookieIconContainer(
-                    backgroundColor = color,
-                    size = 48.dp,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = color,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            // File Info
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
+    FileCardSurface(isSelected, gestures, modifier) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            FileVisual(item, icon, color, boxSize = 48.dp, corner = 16.dp, iconSize = 24.dp, decodeSizePx = 64)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-
-                    if (item.fileType == FileType.ARCHIVE && item.archiveType != null && item.archiveType != ArchiveType.OTHER) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        ArchiveBadge(color, item.archiveType.label)
+                    item.readableArchiveLabel()?.let {
+                        Spacer(Modifier.width(6.dp))
+                        CookieBadge(it, backgroundColor = color.copy(alpha = 0.15f), contentColor = color)
                     }
                 }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = rememberMetaSizeText(item),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "•",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    Text(
-                        text = rememberMetaDateText(item),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Spacer(Modifier.height(2.dp))
+                FileMetaRow(item, spacing = 8.dp)
                 if (showParentPath) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        text = item.file.parentFile?.absolutePath
-                            ?: item.path.substringBeforeLast('/', "/"),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.outline,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = item.file.parentFile?.absolutePath ?: item.path.substringBeforeLast('/', "/"),
+                        style = MaterialTheme.typography.labelSmall, fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.outline, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-
             if (isSelectionMode) {
-                SelectionCheckbox(isSelected) { gestures.click() }
+                SelectionCheckbox(isSelected, gestures.click)
             } else {
                 ChunkyIconButton(
-                    icon = Icons.Rounded.MoreVert,
-                    onClick = onMoreClick,
-                    size = 36.dp,
-                    shape = PillShape,
-                    backgroundColor = Color.Transparent,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    icon = Icons.Rounded.MoreVert, onClick = onMoreClick, size = 36.dp, shape = PillShape,
+                    backgroundColor = Color.Transparent, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FileGridCard(
     item: FileItem,
@@ -508,85 +286,30 @@ fun FileGridCard(
 ) {
     val (icon, color) = rememberIconTint(item)
     val gestures = rememberCardGestures(onClick, onLongClick)
-    val cardShape = osCardShape()
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .cardTap(cardShape, gestures),
-        shape = cardShape,
-        color = if (isSelected) lerp(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface, 0.3f)
-                else MaterialTheme.colorScheme.surface,
-        border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
-        shadowElevation = if (isSelected) 3.dp else 1.dp
-    ) {
-        Box(modifier = Modifier.padding(12.dp)) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                val thumbnail = thumbnailData(item)
-                if (thumbnail != null) {
-                    ThumbnailSlot(
-                        fallbackIcon = icon,
-                        tint = color,
-                        item = item,
-                        decodeSizePx = 88,
-                        corner = 20.dp,
-                        modifier = Modifier.size(68.dp)
-                    )
-                } else {
-                    CookieIconContainer(
-                        backgroundColor = color,
-                        size = 68.dp,
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = color,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
+    FileCardSurface(isSelected, gestures, modifier) {
+        Box(Modifier.padding(12.dp)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                FileVisual(item, icon, color, boxSize = 68.dp, corner = 20.dp, iconSize = 34.dp, decodeSizePx = 88)
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-
-                Spacer(modifier = Modifier.height(3.dp))
-
+                Spacer(Modifier.height(3.dp))
                 Text(
-                    text = rememberMetaSizeText(item),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    rememberMetaSizeText(item), style = MaterialTheme.typography.bodySmall, fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
             if (isSelectionMode) {
-                Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                    SelectionCheckbox(isSelected) { gestures.click() }
-                }
-            } else if (item.fileType == FileType.ARCHIVE && item.archiveType != null && item.archiveType != ArchiveType.OTHER) {
-                Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                    ArchiveBadge(color, item.archiveType.label)
-                }
+                Box(Modifier.align(Alignment.TopEnd)) { SelectionCheckbox(isSelected, gestures.click) }
+            } else item.readableArchiveLabel()?.let {
+                Box(Modifier.align(Alignment.TopEnd)) { CookieBadge(it, backgroundColor = color.copy(alpha = 0.15f), contentColor = color) }
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FileExpressiveCard(
     item: FileItem,
@@ -599,151 +322,42 @@ fun FileExpressiveCard(
 ) {
     val (icon, color) = rememberIconTint(item)
     val gestures = rememberCardGestures(onClick, onLongClick)
-
-    val cardShadow by animateDpAsState(
-        targetValue = if (isSelected) 4.dp else 2.dp,
-        label = "expressive_shadow"
-    )
-
-    val cardShape = osCardShape(expressive = true)
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .cardTap(cardShape, gestures),
-        shape = cardShape,
-        color = if (isSelected) lerp(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface, 0.25f)
-                else MaterialTheme.colorScheme.surface,
-        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        shadowElevation = cardShadow
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(115.dp)
-                    .background(color.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                val thumbnail = thumbnailData(item)
-                if (thumbnail != null) {
-                    ThumbnailSlot(
-                        fallbackIcon = icon,
-                        tint = color,
-                        item = item,
-                        decodeSizePx = 144,
-                        corner = 24.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(115.dp)
-                    )
-                } else {
-                    CookieIconContainer(
-                        backgroundColor = color,
-                        size = 60.dp,
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = color,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
-
+    FileCardSurface(isSelected, gestures, modifier, expressive = true) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(115.dp).background(color.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                FileVisual(
+                    item, icon, color, boxSize = 60.dp, corner = if (thumbnailData(item) != null) 24.dp else 20.dp,
+                    iconSize = 32.dp, decodeSizePx = 144, modifier = Modifier.fillMaxWidth().height(115.dp)
+                )
                 if (isSelectionMode) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp)
-                    ) {
-                        SelectionCheckbox(isSelected) { gestures.click() }
-                    }
+                    Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { SelectionCheckbox(isSelected, gestures.click) }
                 }
-
-                if (item.fileType == FileType.ARCHIVE && item.archiveType != null && item.archiveType != ArchiveType.OTHER) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                    ) {
-                        ArchiveBadge(color, item.archiveType.label)
+                item.readableArchiveLabel()?.let {
+                    Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                        CookieBadge(it, backgroundColor = color.copy(alpha = 0.15f), contentColor = color)
                     }
-                } else if (item.isDirectory) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                    ) {
-                        CookieBadge(
-                            text = stringResource(R.string.badge_folder),
-                            backgroundColor = color.copy(alpha = 0.18f),
-                            contentColor = color
-                        )
+                } ?: if (item.isDirectory) {
+                    Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                        CookieBadge(stringResource(R.string.badge_folder), backgroundColor = color.copy(alpha = 0.18f), contentColor = color)
                     }
-                }
+                } else Unit
             }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-
                     if (!isSelectionMode) {
                         ChunkyIconButton(
-                            icon = Icons.Rounded.MoreVert,
-                            onClick = onMoreClick,
-                            size = 32.dp,
-                            shape = PillShape,
-                            backgroundColor = Color.Transparent,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                            icon = Icons.Rounded.MoreVert, onClick = onMoreClick, size = 32.dp, shape = PillShape,
+                            backgroundColor = Color.Transparent, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = rememberMetaSizeText(item),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "•",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    Text(
-                        text = rememberMetaDateText(item),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.outline,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
+                Spacer(Modifier.height(2.dp))
+                FileMetaRow(item, spacing = 6.dp, dateSize = 10.sp)
             }
         }
     }

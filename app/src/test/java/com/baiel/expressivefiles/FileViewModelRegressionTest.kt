@@ -3,11 +3,15 @@ package com.baiel.expressivefiles
 import android.app.Application
 import android.os.Environment
 import androidx.test.core.app.ApplicationProvider
+import androidx.lifecycle.viewModelScope
 import com.baiel.expressivefiles.model.ArchiveType
 import com.baiel.expressivefiles.model.FileType
 import com.baiel.expressivefiles.viewmodel.FileViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -56,6 +60,7 @@ class FileViewModelRegressionTest {
     }
 
     @After fun tearDown() {
+        runBlocking { viewModel.viewModelScope.coroutineContext[Job]?.cancelAndJoin() }
         Dispatchers.resetMain()
     }
 

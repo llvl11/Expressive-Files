@@ -37,3 +37,10 @@
 # Coil's video decoder touches MediaCodec internals via documented APIs only;
 # bundled consumer rules cover it, this silences optional-metadata warnings.
 -dontwarn org.checkerframework.**
+
+# SettingsRepository persists enum names to SharedPreferences and NavHost routes
+# pass FileType.name as string args; pin enum names/valueOf against R8 unboxing.
+-keepclassmembers enum com.baiel.expressivefiles.model.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}

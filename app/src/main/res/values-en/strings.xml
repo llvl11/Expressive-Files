@@ -216,6 +216,10 @@
     <string name="op_extraction_failed">Extraction Failed</string>
     <string name="op_compression_failed">Compression Failed</string>
     <string name="archive_error_unknown">Unknown error</string>
+    <string name="archive_error_missing_part">Missing archive part: %1$s</string>
+    <string name="archive_error_encrypted">Encrypted or unsupported archive entries are not supported</string>
+    <string name="notif_archive_channel_name">Archive operations</string>
+    <string name="notif_archive_channel_desc">Progress of hidden compression and extraction tasks</string>
     <string name="op_done">Done</string>
     <string name="toast_archive_created">Archive created: %1$s</string>
     <string name="toast_extraction_complete">Extraction complete</string>
