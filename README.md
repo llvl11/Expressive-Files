@@ -1,130 +1,139 @@
-<p>
-  <img src="docs/icon.png" alt="Expressive Files app icon">
-</p>
+<div align="center">
+
+<img src="docs/icon.png" alt="Expressive Files" width="96" height="96">
 
 # Expressive Files
 
-A fast, expressive Material 3 file manager for Android with a built-in archive engine and a fluid physics-based UI. Built entirely with Kotlin and Jetpack Compose.
+A fast Material 3 Expressive file manager for Android with a built-in archive engine, multi-part ZIP extraction, and a physics-driven Jetpack Compose UI.
 
 <p>
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
-  <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=android&logoColor=white">
-  <img alt="Min SDK" src="https://img.shields.io/badge/minSdk-35%20%28Android%2015%29-3DDC84">
-  <img alt="Language" src="https://img.shields.io/badge/UI-English%20%7C%20Русский-blue">
+  <a href="https://github.com/llvl11/Expressive-Files/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/llvl11/Expressive-Files?label=Release&color=4285F4"></a>
+  <img alt="Android 15+" src="https://img.shields.io/badge/Android-15%2B%20(API%2035)-3DDC84?logo=android&logoColor=white">
+  <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Jetpack Compose Material 3" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-073042?logo=jetpackcompose&logoColor=4285F4">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue"></a>
 </p>
-
-## Screenshots
 
 <p>
-  <img src="docs/screenshots/home.png" alt="Home — file browsing">
-  <img src="docs/screenshots/storage.png?v=2" alt="Storage analysis">
-  <img src="docs/screenshots/settings.png" alt="Settings">
+  <a href="https://github.com/llvl11/Expressive-Files/releases/latest"><strong>Download Latest APK</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#features">Features</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#archive-engine">Archive Engine</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#building">Build &amp; Test</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#permissions">Permissions</a>
 </p>
+
+</div>
+
+---
+
+<div align="center">
+
+| File Browser | Storage Analysis | Appearance & Settings |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" alt="File browser" width="240"> | <img src="docs/screenshots/storage.png?v=2" alt="Storage analysis" width="240"> | <img src="docs/screenshots/settings.png" alt="Settings" width="240"> |
+
+</div>
 
 ## Features
 
-### File management
-- Browse internal storage with **Grid, List, and Expressive Cards** view modes
-- Create, rename, copy, move, and delete files and folders
-- Type-filter chips (images, video, audio, documents, code, APKs, archives) with capped, responsive category listings
-- Full-text **search** with result capping for large folders
-- Sort by name, date, or size in either direction
-- Open files in external apps or share them via the system share sheet
-- **Storage analysis** dashboard with a storage hero card and per-category drill-down
-- Hardened operations: path-traversal rejection in create/rename, copy/move-into-own-tree rejection, and batch moves that never half-complete (all pinned by regression tests)
-- Nested-selection pruning: deleting, copying, or moving a folder together with files inside it never duplicates or strands the children
+### File Management
+- **Three view modes** — switch seamlessly between List, Grid, and Expressive Cards with image, video-frame, and APK icon thumbnails.
+- **Complete file operations** — create, rename, copy, move, delete, open in external apps, and share via the system sheet.
+- **Fast filtering & search** — instant category chips (Images, Video, Audio, Documents, Code, APKs, Archives), recursive search with result capping, and flexible sorting by name, date, or size.
+- **Storage analysis** — visual storage overview hero card with per-category breakdown and dedicated drill-down views.
 
-### Archive engine (no external tools needed)
-| Format | Create | Extract | Browse contents |
-|--------|:------:|:-------:|:---------------:|
-| ZIP (incl. multi-part `.z01`/`.zip.001`) | ✅ | ✅ | ✅ |
-| 7Z     | ✅ | ✅ | ✅ |
-| TAR    | ✅ | ✅ | ✅ |
-| TAR.GZ | ✅ | ✅ | ✅ |
-| RAR    | — | ✅ | ✅ |
+### Expressive Material 3 UI
+- **Seven curated palettes** — Dynamic (Material You wallpaper theming), Vibrant Palette, Neon Violet, Cyber Teal, Sunset Coral, Emerald Mint, and Citrus Gold.
+- **Theme flexibility** — System, Light, and Dark modes plus an optional **Pitch Black** OLED mode.
+- **Tactile motion & chrome** — elastic scroll-following overlays, spring-driven press feedback, hand-drawn cookie shapes, real-time frosted glass via Haze, and Google Sans Flex typography.
+- **In-app language switcher** — instant switching between **English** and **Русский** without restart; all locales ship inside the base APK.
 
-Archive creation and extraction run with live progress reporting, powered by Apache Commons Compress, XZ for Java, and junrar.
+### Hardened Reliability
+- **Non-destructive extraction** — re-extracting never overwrites existing files; kept items are counted and reported while missing entries are extracted cleanly.
+- **Path & symlink safety** — ZipSlip/path-traversal confinement, symlink-safe recursive deletion (never follows directory symlinks outside the target), cycle-safe recursive directory scanning, and automatic file-vs-directory collision disambiguation when creating archives.
+- **Selection & batch integrity** — nested-selection pruning prevents duplicating or stranding children during copy, move, delete, or compression; atomic batch validation prevents half-completed moves.
 
-Extraction **never overwrites existing files**: kept files are counted and reported in the completion toast while missing entries are still added, so re-extraction can never truncate what you already have.
+## Archive Engine
 
-### Expressive UI
-- **Expressive Material You styling**: stock-*Pixel* look with chunky "cookie" buttons, sheets, and switches
-- **Seven color palettes** including Dynamic Material You wallpaper theming, Vibrant Palette, Neon Violet, Cyber Teal, Sunset Coral, Emerald Mint, and Citrus Gold
-- System / light / dark theme modes
-- Physics-based motion: elastic scroll-follow for floating strips and the FAB, springy enter transitions, and glassmorphism (real-time blur) chrome
-- Custom hand-drawn "cookie" shapes for icon buttons
-- In-app **language switcher** (English / Русский) that applies instantly — all locales ship in the base module
+All archive inspection, extraction, and creation run locally on-device via Apache Commons Compress, XZ for Java, and junrar — with live progress reporting and cancellable background notifications.
 
-## Tech stack
+| Format | Create | Extract | Inspect | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **ZIP** (`.zip`, `.jar`, `.cbz`) | Yes | Yes | Yes | Encrypted entries reported cleanly |
+| **Multi-part ZIP** (`.z01`–`.zNN` + `.zip`, `.zip.001`–`.zip.NNN`) | — | Yes | Yes | Open from any part; reports exact missing volume |
+| **7Z** (`.7z`, `.cb7`) | Yes | Yes | Yes | Full create, extract, and browse |
+| **TAR / TAR.GZ** (`.tar`, `.tar.gz`, `.tgz`) | Yes | Yes | Yes | POSIX long-filename support |
+| **TAR.BZ2 / TAR.XZ** (`.tar.bz2`, `.tbz2`, `.tar.xz`, `.txz`) | — | Yes | Yes | Streaming decompression |
+| **RAR** (`.rar`, `.cbr`) | — | Yes | Yes | Direct inspection and extraction |
 
-| Layer | Choice |
-|-------|--------|
-| Language | Kotlin 2.4 |
-| UI | Jetpack Compose, Material 3 (BOM 2026.09) |
-| Architecture | MVVM (`FileViewModel` + StateFlow) |
-| Blur | [Haze](https://github.com/chrisbanes/haze) |
-| Images / video thumbnails | Coil (incl. `coil-video`) |
-| Archives | Commons Compress + XZ + junrar |
-| DI | Manual (viewModels + repositories) |
-| Testing | JUnit4, Robolectric, Compose UI tests |
+## Architecture & Tech Stack
 
-## Project layout
+| Layer | Technology |
+| :--- | :--- |
+| **Language** | Kotlin 2.4 |
+| **UI** | Jetpack Compose, Material 3 (BOM `2026.09.00`), Navigation Compose |
+| **Architecture** | MVVM (`FileViewModel` + `StateFlow`, manual DI) |
+| **Visuals & Media** | [Haze](https://github.com/chrisbanes/haze) (real-time blur), Coil + `coil-video` |
+| **Archives** | Apache Commons Compress, Tukaani XZ, junrar |
+| **Testing** | JUnit 4, Robolectric, Compose UI Test (`19` test classes, `108` JVM tests) |
 
-```
+```text
 app/src/main/java/com/baiel/expressivefiles/
-├── archive/       # ArchiveEngine: create/extract/inspect ZIP, 7Z, TAR, TAR.GZ, RAR
-├── data/          # FileManagerRepository, SettingsRepository
-├── model/         # FileItem, AppSettings, enums (themes, sort, view modes…)
+├── MainActivity.kt            # Single-activity Compose host, navigation, archive progress dialog
+├── archive/ArchiveEngine.kt   # Multi-format & multi-part ZIP inspection, extraction, creation
+├── data/                      # FileManagerRepository & SettingsRepository
+├── model/Models.kt            # FileItem, ArchiveType, AppSettings, RenameValidation
 ├── ui/
-│   ├── components/  # File cards, dialogs, elastic scroll, squiggly indicators
-│   ├── screens/     # Home, settings, storage analysis (+ home/ chrome pieces)
-│   └── theme/       # Palettes, shapes, typography
-├── util/          # Coil helpers
-└── viewmodel/     # FileViewModel
+│   ├── components/            # Dialogs, Sheets, FileCard, ExpressiveUi, NavigationWidgets
+│   ├── screens/               # HomeScreen (+ home/DirectoryPage), StorageScreens, SettingsScreen
+│   └── theme/Theme.kt         # 7 palettes, Pitch Black, cookie shapes, Google Sans Flex type scale
+├── util/CoilUtils.kt          # Shared ImageLoader, video frames, downscaled APK icon fetcher
+└── viewmodel/FileViewModel.kt # Directory navigation, selection, clipboard, archive orchestration
 ```
 
 ## Building
 
-Requirements: **Android Studio** (latest stable) with SDK 37. The Gradle daemon JDK is pinned and auto-provisioned (see `gradle/gradle-daemon-jvm.properties`), so no manual JDK setup is needed.
+### Requirements
+- **Android Studio** (latest stable) with **Android SDK 37**
+- Target device or emulator running **Android 15 (API 35)+**
+- The Gradle daemon JDK is pinned and auto-provisioned via `gradle/gradle-daemon-jvm.properties`
 
-Prebuilt APKs are published on the [Releases page](https://github.com/llvl11/Expressive-Files/releases).
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/llvl11/Expressive-Files.git
-   ```
-2. Open the project in Android Studio and let Gradle sync.
-3. Run it on a device or emulator running **Android 15 (API 35) or newer**.
-
-Or from the command line:
+### Commands
 
 ```bash
-# Debug APK
+# Build debug APK
 ./gradlew :app:assembleDebug
 
-# Unit tests (Robolectric — no device needed)
+# Run full JVM + Robolectric test suite (no device required)
 ./gradlew :app:testDebugUnitTest
 
-# Lint
+# Run Android Lint
 ./gradlew :app:lintDebug
 ```
 
-The app requests **MANAGE_EXTERNAL_STORAGE** ("All files access"), which must be granted from system settings on first launch — it is a core requirement for any full-storage file manager.
+### Signed Release Builds
 
-## Testing
-
-The test suite runs on the JVM via Robolectric — 19 test classes, 108 tests — and covers:
-- Compose UI chrome (sort strips, directory chrome and empty states, storage hero, drifting-overlay geometry, action sheets) via `createComposeRule`
-- File-operation regressions (traversal safety, same-directory moves, atomic batch behavior, copy preservation, nested-selection pruning)
-- Archive-engine safety with real compressed archives (extraction never truncates or overwrites existing files, unique extract targets, typed-extension stripping, format labels)
-- Localization (English fallback errors mapped to localized strings, no-access folder messaging)
-- Expressive component contracts (theme palettes, shapes, accessibility touch targets, APK icon cache keys)
+Release builds enable R8 minification and resource shrinking. Provide signing credentials via environment variables (falling back to the debug key locally if unset):
 
 ```bash
-./gradlew :app:testDebugUnitTest
+KEYSTORE_PATH=/path/to/keystore \
+STORE_PASSWORD=... \
+KEY_PASSWORD=... \
+./gradlew :app:assembleRelease :app:bundleRelease
 ```
+
+## Permissions
+
+| Permission | Purpose |
+| :--- | :--- |
+| `MANAGE_EXTERNAL_STORAGE` | Core file-manager access to browse, organize, and archive files across shared storage (granted via system settings on first launch). |
+| `REQUEST_INSTALL_PACKAGES` | Hands tapped `.apk` files to the Android system package installer. |
+| `POST_NOTIFICATIONS` | Displays live cancellable progress notifications when archive tasks are minimized to the background. |
 
 ## License
 
-This project is licensed under the MIT License
-
+Licensed under the [MIT License](LICENSE). Bundled typography uses **Google Sans Flex** under the [SIL Open Font License](app/src/main/assets/licenses/GoogleSansFlex-OFL.txt).
